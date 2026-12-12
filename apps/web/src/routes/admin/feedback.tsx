@@ -71,7 +71,7 @@ function FeedbackPage() {
 						{statusFilter === "open" && newCount > 0 && (
 							<>
 								<br />
-								{newCount} new
+								{newCount} unread
 							</>
 						)}
 					</div>
@@ -128,15 +128,20 @@ function FeedbackPage() {
 						: "No support messages yet"}
 				</div>
 			) : (
-				<div>
+				<div className="feedback-list">
 					{feedback.map((item) => (
 						<article
 							key={item._id}
-							className={`msg${item.status === "new" ? "fresh" : ""}${
-								item.type === "support" ? "support" : ""
-							}`}
+							className={item.status === "new" ? "msg fresh" : "msg"}
 						>
 							<div className="msg-head">
+								<span className="feedback-status">
+									{item.status === "new"
+										? "Unread"
+										: item.status === "archived"
+											? "Archived"
+											: "Read"}
+								</span>
 								{item.user?.id ? (
 									<Link
 										className="msg-user"
@@ -157,13 +162,10 @@ function FeedbackPage() {
 								<span className="msg-meta">
 									{item.user?.telegramChatId} · {formatDateTime(item.createdAt)}
 								</span>
-								{item.type === "support" && (
-									<span className="intent">Support</span>
-								)}
 								{item.status === "new" && (
 									<button
 										type="button"
-										className="btn btn-xs"
+										className="btn btn-xs feedback-action"
 										onClick={() =>
 											updateStatusMutation.mutate({
 												feedbackId: item._id,
@@ -178,7 +180,7 @@ function FeedbackPage() {
 								{item.status === "read" && (
 									<button
 										type="button"
-										className="btn btn-xs btn-quiet"
+										className="btn btn-xs btn-quiet feedback-action"
 										onClick={() =>
 											updateStatusMutation.mutate({
 												feedbackId: item._id,
@@ -189,9 +191,6 @@ function FeedbackPage() {
 									>
 										Archive
 									</button>
-								)}
-								{item.status === "archived" && (
-									<span className="intent">Archived</span>
 								)}
 							</div>
 							<p className="msg-text">{item.text}</p>

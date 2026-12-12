@@ -1427,6 +1427,62 @@
 	white-space: pre-wrap;
 }
 
+.admin-shell .feedback-list {
+	display: grid;
+	gap: 12px;
+}
+
+.admin-shell .feedback-list .msg {
+	padding: 14px 16px;
+	border: 1px solid var(--line-2);
+	border-radius: 10px;
+	background: var(--panel);
+}
+
+.admin-shell .feedback-list .msg.fresh {
+	border-color: #50628e;
+	border-left: 4px solid #aebfff;
+	padding-left: 13px;
+	background: #212c46;
+}
+
+.admin-shell .feedback-list .msg-head {
+	align-items: center;
+	min-height: 32px;
+	gap: 8px 12px;
+}
+
+.admin-shell .feedback-list .msg-meta {
+	color: var(--text-2);
+}
+
+.admin-shell .feedback-list .msg-text {
+	overflow-wrap: anywhere;
+}
+
+.admin-shell .feedback-list .fresh .msg-text {
+	color: var(--text);
+}
+
+.admin-shell .feedback-status {
+	border: 1px solid var(--line-2);
+	border-radius: 5px;
+	padding: 2px 6px;
+	color: var(--text-2);
+	font-size: 11px;
+	font-weight: 600;
+}
+
+.admin-shell .fresh .feedback-status {
+	border-color: #c6d2ff;
+	background: #c6d2ff;
+	color: #15213b;
+}
+
+.admin-shell .feedback-action {
+	margin-left: auto;
+}
+
 .admin-shell .intent {
 	display: inline-flex;
 	align-items: center;
