@@ -21,6 +21,7 @@ import type * as analytics from "../analytics.js";
 import type * as auth from "../auth.js";
 import type * as crons from "../crons.js";
 import type * as devSeed from "../devSeed.js";
+import type * as devSeedFixtures from "../devSeedFixtures.js";
 import type * as devTest from "../devTest.js";
 import type * as dunnesVoucherDetails from "../dunnesVoucherDetails.js";
 import type * as errors from "../errors.js";
@@ -54,6 +55,7 @@ declare const fullApi: ApiFromModules<{
   auth: typeof auth;
   crons: typeof crons;
   devSeed: typeof devSeed;
+  devSeedFixtures: typeof devSeedFixtures;
   devTest: typeof devTest;
   dunnesVoucherDetails: typeof dunnesVoucherDetails;
   errors: typeof errors;
