@@ -9,6 +9,7 @@ import {
 } from "../../src/lib/intentClassifier";
 import { classifyMessageText } from "../../src/lib/intentClassifier";
 import { replyForClassification } from "../../src/telegram/inboundReplies";
+import { resolveTelegramDeployment } from "../../src/telegram/regional";
 
 async function sendClassifiedReplyForMessage(
 	ctx: ActionCtx,
@@ -66,6 +67,7 @@ export const classifyUnknownMessage = internalAction({
 		messageId: v.id("messages"),
 	},
 	handler: async (ctx, { messageId }) => {
+		resolveTelegramDeployment();
 		const message = await ctx.runQuery(internal.messages.getMessageById, {
 			messageId,
 		});
@@ -136,6 +138,7 @@ export const sendClassifiedReply = internalAction({
 		messageId: v.id("messages"),
 	},
 	handler: async (ctx, { messageId }) => {
+		resolveTelegramDeployment();
 		await sendClassifiedReplyForMessage(ctx, messageId);
 	},
 });

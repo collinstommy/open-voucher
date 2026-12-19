@@ -2,7 +2,8 @@ import dayjs from "dayjs";
 import advancedFormat from "dayjs/plugin/advancedFormat";
 import { internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
-import type { BotAdapter } from "../botAdapter";
+import { formatMoney } from "../../lib/regionalConfig";
+import { isVoucherEligibleInDeployment } from "../../lib/voucherCurrency";
 import { on, reportData } from "../router";
 
 dayjs.extend(advancedFormat);
@@ -27,6 +28,20 @@ on("report_init", async (c, event, bot) => {
 			c.chatId,
 			"🚫 Your account has been banned for misuse.\n\nPlease reply with a message describing if you think this is an error.",
 		);
+		return;
+	}
+
+	const voucher = await c.ctx.runQuery(
+		internal.vouchers.getVoucherForUploaderConfirm,
+		{
+			voucherId: event.voucherId as Id<"vouchers">,
+		},
+	);
+	if (
+		!voucher ||
+		!isVoucherEligibleInDeployment(voucher, c.deployment.profile)
+	) {
+		await bot.sendMessage(c.chatId, "⚠️ Voucher not found.");
 		return;
 	}
 
@@ -78,6 +93,20 @@ on("report_confirm", async (c, event, bot) => {
 		return;
 	}
 
+	const voucher = await c.ctx.runQuery(
+		internal.vouchers.getVoucherForUploaderConfirm,
+		{
+			voucherId: event.voucherId as Id<"vouchers">,
+		},
+	);
+	if (
+		!voucher ||
+		!isVoucherEligibleInDeployment(voucher, c.deployment.profile)
+	) {
+		await bot.sendMessage(c.chatId, "⚠️ Voucher not found.");
+		return;
+	}
+
 	const result = await c.ctx.runMutation(internal.vouchers.reportVoucher, {
 		userId: user._id,
 		voucherId: event.voucherId as Id<"vouchers">,
@@ -95,6 +124,8 @@ on("report_confirm", async (c, event, bot) => {
 		await bot.sendMessage(c.chatId, `⚠️ ${result.message}`);
 	} else if (result.status === "already_reported") {
 		await bot.sendMessage(c.chatId, `⚠️ ${result.message}`);
+	} else if (result.status === "banned") {
+		await bot.sendMessage(c.chatId, `🚫 ${result.message}`);
 	} else if (result.status === "reported") {
 		await bot.sendMessage(
 			c.chatId,
@@ -136,38 +167,63 @@ on("report_replacement_yes", async (c, event, bot) => {
 		return;
 	}
 
-	const result = await c.ctx.runMutation(
-		internal.vouchers.requestReplacement,
-		{
-			userId: user._id,
-			originalVoucherId: event.voucherId as Id<"vouchers">,
-		},
-	);
+	const result = await c.ctx.runMutation(internal.vouchers.requestReplacement, {
+		userId: user._id,
+		originalVoucherId: event.voucherId as Id<"vouchers">,
+	});
 
 	if (result.status === "replaced" && result.voucher) {
 		await bot.sendPhoto(
 			c.chatId,
 			result.voucher.imageUrl,
-			`🔄 <b>Here is a replacement €${result.voucher.type} voucher.</b>\n\nExpires: ${dayjs(result.voucher.expiryDate).format("MMM Do")}`,
+			`🔄 <b>Here is a replacement ${formatMoney(c.deployment.profile, Number(result.voucher.type))} voucher.</b>\n\nExpires: ${dayjs(result.voucher.expiryDate).format("MMM Do")}`,
 			{
 				inline_keyboard: [
 					[
 						{
 							text: "⚠️ Its not working",
-							callback_data: reportData(
-								"report_init",
-								result.voucher._id,
-							),
+							callback_data: reportData("report_init", result.voucher._id),
 						},
 					],
 				],
 			},
 		);
-	} else {
+	} else if (result.status === "refunded") {
 		await bot.sendMessage(
 			c.chatId,
-			"⚠️ No replacement vouchers available. Your coins have been refunded.",
+			result.message
+				? `⚠️ ${result.message}`
+				: "⚠️ No replacement vouchers available. Your coins have been refunded.",
 		);
+	} else if (result.status === "already_settled") {
+		await bot.sendMessage(
+			c.chatId,
+			result.settlement === "replaced"
+				? "⚠️ This report was already settled with a replacement voucher."
+				: "⚠️ This report was already settled. Your coins were refunded.",
+		);
+	} else if (result.status === "not_eligible") {
+		await bot.sendMessage(
+			c.chatId,
+			"⚠️ This report is not eligible for a replacement or refund.",
+		);
+	} else if (result.status === "not_reported") {
+		await bot.sendMessage(
+			c.chatId,
+			"⚠️ No active report was found for this voucher.",
+		);
+	} else if (
+		result.status === "invalid_currency" ||
+		result.status === "invalid_offer"
+	) {
+		await bot.sendMessage(
+			c.chatId,
+			"⚠️ This voucher does not belong to this bot.",
+		);
+	} else if (result.status === "not_found") {
+		await bot.sendMessage(c.chatId, "⚠️ Voucher not found.");
+	} else {
+		await bot.sendMessage(c.chatId, "⚠️ Unable to process this request.");
 	}
 });
 
@@ -194,11 +250,35 @@ on("report_replacement_no", async (c, event, bot) => {
 			c.chatId,
 			"✅ Your coins have been refunded. Thank you for reporting!",
 		);
-	} else {
+	} else if (refundResult.status === "already_settled") {
 		await bot.sendMessage(
 			c.chatId,
-			"⚠️ Unable to process refund. Please contact support.",
+			refundResult.settlement === "replaced"
+				? "⚠️ This report was already settled with a replacement voucher."
+				: "✅ Your coins were already refunded for this voucher.",
 		);
+	} else if (refundResult.status === "not_eligible") {
+		await bot.sendMessage(
+			c.chatId,
+			"⚠️ This report is not eligible for a refund.",
+		);
+	} else if (refundResult.status === "not_reported") {
+		await bot.sendMessage(
+			c.chatId,
+			"⚠️ No active report was found for this voucher.",
+		);
+	} else if (
+		refundResult.status === "invalid_currency" ||
+		refundResult.status === "invalid_offer"
+	) {
+		await bot.sendMessage(
+			c.chatId,
+			"⚠️ This voucher does not belong to this bot.",
+		);
+	} else if (refundResult.status === "not_found") {
+		await bot.sendMessage(c.chatId, "⚠️ Voucher not found.");
+	} else {
+		await bot.sendMessage(c.chatId, "⚠️ Unable to process this request.");
 	}
 });
 

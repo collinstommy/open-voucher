@@ -1,15 +1,25 @@
 import { helpData, faqData } from "./router";
 import type { InlineKeyboardButton } from "./botAdapter";
+import type { ResolvedDeployment } from "../lib/regionalConfig";
+import {
+	getFeedbackAppUrl as resolveFeedbackAppUrl,
+	getMiniAppUrl as resolveMiniAppUrl,
+	resolveTelegramDeployment,
+} from "./regional";
 
-export function getMiniAppUrl(): string {
-	return process.env.MINI_APP_URL ?? "https://openvouchers.org/app";
+export function getMiniAppUrl(
+	deployment: ResolvedDeployment = resolveTelegramDeployment(),
+): string {
+	return resolveMiniAppUrl(deployment);
 }
 
-function getFeedbackAppUrl(): string {
-	return `${getMiniAppUrl().replace(/\/$/, "")}/feedback`;
+function getFeedbackAppUrl(deployment: ResolvedDeployment): string {
+	return resolveFeedbackAppUrl(deployment);
 }
 
-export function helpMenuKeyboard(): {
+export function helpMenuKeyboard(
+	deployment: ResolvedDeployment = resolveTelegramDeployment(),
+): {
 	inline_keyboard: InlineKeyboardButton[][];
 } {
 	return {
@@ -18,7 +28,7 @@ export function helpMenuKeyboard(): {
 				{ text: "💰 Balance", callback_data: helpData("balance") },
 				{
 					text: "📱 My Account",
-					web_app: { url: getMiniAppUrl() },
+					web_app: { url: getMiniAppUrl(deployment) },
 				},
 			],
 			[
@@ -31,7 +41,9 @@ export function helpMenuKeyboard(): {
 	};
 }
 
-export function faqMenuKeyboard(): {
+export function faqMenuKeyboard(
+	_deployment: ResolvedDeployment = resolveTelegramDeployment(),
+): {
 	inline_keyboard: InlineKeyboardButton[][];
 } {
 	return {
@@ -53,7 +65,9 @@ export function faqMenuKeyboard(): {
 	};
 }
 
-export function appWebAppKeyboard(): {
+export function appWebAppKeyboard(
+	deployment: ResolvedDeployment = resolveTelegramDeployment(),
+): {
 	inline_keyboard: InlineKeyboardButton[][];
 } {
 	return {
@@ -61,14 +75,16 @@ export function appWebAppKeyboard(): {
 			[
 				{
 					text: "📱 Open My Account",
-					web_app: { url: getMiniAppUrl() },
+					web_app: { url: getMiniAppUrl(deployment) },
 				},
 			],
 		],
 	};
 }
 
-export function feedbackWebAppKeyboard(): {
+export function feedbackWebAppKeyboard(
+	deployment: ResolvedDeployment = resolveTelegramDeployment(),
+): {
 	inline_keyboard: InlineKeyboardButton[][];
 } {
 	return {
@@ -76,7 +92,7 @@ export function feedbackWebAppKeyboard(): {
 			[
 				{
 					text: "💬 Reply in Feedback",
-					web_app: { url: getFeedbackAppUrl() },
+					web_app: { url: getFeedbackAppUrl(deployment) },
 				},
 			],
 		],

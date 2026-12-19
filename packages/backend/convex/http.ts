@@ -166,27 +166,33 @@ http.route({
 	method: "POST",
 	handler: httpAction(async (ctx, request) => {
 		try {
-			const secretToken = request.headers.get(
-				"x-telegram-bot-api-secret-token",
-			);
-			const configuredSecret = process.env.TELEGRAM_WEBHOOK_SECRET;
+			const secretToken = request.headers
+				.get("x-telegram-bot-api-secret-token")
+				?.trim();
+			const configuredSecret = process.env.TELEGRAM_WEBHOOK_SECRET?.trim();
 
 			if (!configuredSecret) {
 				console.error("TELEGRAM_WEBHOOK_SECRET is not set");
 				return new Response("Server Configuration Error", { status: 500 });
 			}
 
-			if (secretToken !== configuredSecret) {
+			if (!secretToken || secretToken !== configuredSecret) {
 				console.error("Unauthorized webhook attempt");
 				return new Response("Unauthorized", { status: 403 });
 			}
+
+			// Validate the receiving deployment before any Telegram write path.
+			resolveRuntimeDeployment(process.env);
 
 			const body = (await request.json()) as {
 				message?: unknown;
 				callback_query?: unknown;
 			};
 
-			console.log("Webhook received:", JSON.stringify(body, null, 2));
+			console.log(
+				"Webhook received:",
+				body.message ? "message" : body.callback_query ? "callback_query" : "empty",
+			);
 
 			if (body.message) {
 				await ctx.runAction(internal.telegram.handleTelegramMessage, {

@@ -2,8 +2,12 @@ import { v } from "convex/values";
 import dayjs from "dayjs";
 import advancedFormat from "dayjs/plugin/advancedFormat";
 import { assertValidSession } from "../src/lib/adminAuth";
-import { UPLOAD_REWARDS } from "../src/lib/constants";
 import { classifyInboundMessage } from "../src/lib/messageIntent";
+import {
+	formatMoney,
+	type RegionalProfile,
+	type ResolvedDeployment,
+} from "../src/lib/regionalConfig";
 import {
 	realBotAdapter,
 	telegramApiUrl,
@@ -13,7 +17,6 @@ import {
 	appWebAppKeyboard,
 	faqMenuKeyboard,
 	feedbackWebAppKeyboard,
-	getMiniAppUrl,
 	helpMenuKeyboard,
 	webAppKeyboard,
 } from "../src/telegram/keyboards";
@@ -23,11 +26,25 @@ import type { Id } from "./_generated/dataModel";
 import type { ActionCtx } from "./_generated/server";
 import { action, internalAction } from "./_generated/server";
 import "../src/telegram/handlers/report";
-import "../src/telegram/handlers/help";
+import { getShareMessage } from "../src/telegram/handlers/help";
 import "../src/telegram/handlers/faq";
 import "../src/telegram/handlers/uploader";
 import type { CallbackContext } from "../src/telegram/router";
 import { dispatch } from "../src/telegram/router";
+import {
+	registerTelegramBotCommands,
+	registerTelegramWebhook,
+	realTelegramRegistrationClient,
+} from "../src/telegram/registration";
+import {
+	formatClaimDenominations,
+	formatVoucherCoinValues,
+	getClaimDenominations,
+	getSampleVoucherSettingKey,
+	getTelegramBotToken,
+	getWelcomeMessage,
+	resolveTelegramDeployment,
+} from "../src/telegram/regional";
 
 dayjs.extend(advancedFormat);
 
@@ -62,38 +79,38 @@ const TUTORIAL_STEP_1_MESSAGE = `Let's show you how to use the bot. Send the num
 
 const TUTORIAL_STEP_1_RETRY_MESSAGE = `Please send the number <b>${TUTORIAL_VOUCHER_AMOUNT}</b> to continue the tutorial.`;
 
-const TUTORIAL_COMPLETE_MESSAGE = (coins: number) => `
+function buildTutorialCompleteMessage(
+	coins: number,
+	profile: RegionalProfile,
+): string {
+	return `
 You are now ready to go!
 
-We've given you a welcome bonus of <b>${coins} coins</b> to get you started! 🚀
+${coins > 0 ? `Your welcome bonus of <b>${coins} ${coins === 1 ? "coin" : "coins"}</b> is ready.` : "Share a voucher to earn coins."}
 
 <b>How it works:</b>
 • Upload a voucher → Earn coins
 • Claim a voucher → Spend coins
 
 <b>Coin Values:</b>
-€5 voucher = 15 coins
-€10 voucher = 10 coins
-€20 voucher = 5 coins
+${formatVoucherCoinValues(profile)}
 
 📤 <b>Got a voucher?</b> Upload a screenshot via the paperclip icon
-🙏 <b>Need a voucher?</b> Reply with just <b>5</b>, <b>10</b>, or <b>20</b>
+🙏 <b>Need a voucher?</b> Reply with just ${formatClaimDenominations(profile)}
 📱 <b>Check balance & get help:</b> Tap the "My Account" button below
 
 <b>Important</b>
 • Please do not use vouchers you have already uploaded. Request a voucher through the bot instead.
 • Only report a voucher as not working, when it does not scan at the till. Please do not report a voucher for any other reason.
 `;
-
-function getWelcomeMessage(): string {
-	return "🎉 <b>Welcome to Dunnes Voucher Bot!</b>";
 }
 
 async function getSampleVoucherImageUrl(
 	ctx: ActionCtx,
+	deployment: ResolvedDeployment,
 ): Promise<string | null> {
 	const storageId = await ctx.runQuery(internal.settings.getSetting, {
-		key: "sample-voucher-image",
+		key: getSampleVoucherSettingKey(deployment.region),
 	});
 	if (!storageId) return null;
 	return await ctx.storage.getUrl(storageId);
@@ -104,13 +121,14 @@ async function handleNewUser(
 	chatId: string,
 	username: string | undefined,
 	firstName: string,
+	deployment: ResolvedDeployment,
 ) {
 	const newUser = await ctx.runMutation(internal.users.createUser, {
 		telegramChatId: chatId,
 		username,
 		firstName,
 	});
-	await sendTelegramMessage(chatId, getWelcomeMessage());
+	await sendTelegramMessage(chatId, getWelcomeMessage(deployment));
 	await ctx.runMutation(internal.users.setUserOnboardingStep, {
 		userId: newUser._id,
 		step: 1,
@@ -123,6 +141,7 @@ async function handleUserState(
 	chatId: string,
 	text: string,
 	user: User,
+	deployment: ResolvedDeployment,
 ) {
 	switch (user.telegramState) {
 		case "waiting_for_support_message":
@@ -136,7 +155,7 @@ async function handleUserState(
 			});
 			await sendTelegramMessage(
 				chatId,
-				"✅ Your support request has been received. We'll review your case and get back to you.",
+				"✅ Your message has been received. We'll review it and get back to you.",
 			);
 			return true;
 
@@ -156,7 +175,13 @@ async function handleUserState(
 			return true;
 
 		case "onboarding_tutorial":
-			return await handleOnboardingTutorial(ctx, chatId, text, user);
+			return await handleOnboardingTutorial(
+				ctx,
+				chatId,
+				text,
+				user,
+				deployment,
+			);
 
 		default:
 			return false;
@@ -168,6 +193,7 @@ async function handleOnboardingTutorial(
 	chatId: string,
 	text: string,
 	user: User,
+	deployment: ResolvedDeployment,
 ) {
 	const step = user.onboardingStep ?? 1;
 
@@ -179,7 +205,7 @@ async function handleOnboardingTutorial(
 			userId: user._id,
 			step: 2,
 		});
-		const imageUrl = await getSampleVoucherImageUrl(ctx);
+		const imageUrl = await getSampleVoucherImageUrl(ctx, deployment);
 		if (imageUrl) {
 			await sendTelegramPhoto(chatId, imageUrl, "Here is your sample voucher!");
 		} else {
@@ -189,7 +215,10 @@ async function handleOnboardingTutorial(
 		await ctx.runMutation(internal.users.clearOnboardingTutorial, {
 			userId: user._id,
 		});
-		await sendTelegramMessage(chatId, TUTORIAL_COMPLETE_MESSAGE(user.coins));
+		await sendTelegramMessage(
+			chatId,
+			buildTutorialCompleteMessage(user.coins, deployment.profile),
+		);
 		return true;
 	}
 
@@ -248,27 +277,30 @@ async function handleImageUpload(
 	}
 }
 
-async function sendHelpMenu(chatId: string) {
+async function sendHelpMenu(chatId: string, deployment: ResolvedDeployment) {
 	await sendTelegramMessage(
 		chatId,
 		"Choose an option below",
-		helpMenuKeyboard(),
+		helpMenuKeyboard(deployment),
 	);
 }
 
-async function sendFaqMenu(chatId: string) {
+async function sendFaqMenu(chatId: string, deployment: ResolvedDeployment) {
 	await sendTelegramMessage(
 		chatId,
 		"Choose a FAQ question below",
-		faqMenuKeyboard(),
+		faqMenuKeyboard(deployment),
 	);
 }
 
-async function sendAppWebAppButton(chatId: string) {
+async function sendAppWebAppButton(
+	chatId: string,
+	deployment: ResolvedDeployment,
+) {
 	await sendTelegramMessage(
 		chatId,
 		"📱 <b>My Account</b>\n\nView your balance, transactions, and voucher availability.",
-		appWebAppKeyboard(),
+		appWebAppKeyboard(deployment),
 	);
 }
 
@@ -276,11 +308,11 @@ async function handleCommand(
 	ctx: ActionCtx,
 	chatId: string,
 	lowerText: string,
-	text: string,
 	user: User,
+	deployment: ResolvedDeployment,
 ) {
 	if (lowerText === "start") {
-		await sendHelpMenu(chatId);
+		await sendHelpMenu(chatId, deployment);
 		return true;
 	}
 
@@ -290,12 +322,12 @@ async function handleCommand(
 	}
 
 	if (lowerText === "help") {
-		await sendHelpMenu(chatId);
+		await sendHelpMenu(chatId, deployment);
 		return true;
 	}
 
 	if (lowerText === "faq") {
-		await sendFaqMenu(chatId);
+		await sendFaqMenu(chatId, deployment);
 		return true;
 	}
 
@@ -308,14 +340,14 @@ async function handleCommand(
 	}
 
 	if (lowerText === "account" || lowerText === "app") {
-		await sendAppWebAppButton(chatId);
+		await sendAppWebAppButton(chatId, deployment);
 		return true;
 	}
 
 	if (lowerText === "share") {
 		await sendTelegramMessage(
 			chatId,
-			"🔗 Swap and share Dunnes Stores vouchers:\nhttps://openvouchers.org/telegram\n\nNew users get a <b>10-coin welcome bonus</b>!",
+			await getShareMessage(ctx, deployment),
 		);
 		return true;
 	}
@@ -328,6 +360,7 @@ async function handleVoucherRequest(
 	chatId: string,
 	lowerText: string,
 	user: User,
+	deployment: ResolvedDeployment,
 ) {
 	const match = lowerText.match(/\b(5|10|20)\b/);
 	if (!match) return false;
@@ -336,6 +369,14 @@ async function handleVoucherRequest(
 	if (lowerText.length >= 10) return false;
 
 	const type = match[1] as "5" | "10" | "20";
+	const allowedTypes = getClaimDenominations(deployment.profile);
+	if (!allowedTypes.includes(type)) {
+		await sendTelegramMessage(
+			chatId,
+			`❌ This bot only offers ${formatClaimDenominations(deployment.profile)} vouchers.`,
+		);
+		return true;
+	}
 	const result = await ctx.runMutation(internal.vouchers.requestVoucher, {
 		userId: user._id,
 		type,
@@ -347,7 +388,7 @@ async function handleVoucherRequest(
 		const sent = await sendTelegramPhoto(
 			chatId,
 			result.imageUrl!,
-			`✅ <b>Here is your €${type} voucher!</b>\n\nExpires: ${dayjs(result.expiryDate!).format("MMM Do")}\nRemaining coins: ${result.remainingCoins}`,
+			`✅ <b>Here is your ${formatMoney(deployment.profile, Number(type))} voucher!</b>\n\nExpires: ${dayjs(result.expiryDate!).format("MMM Do")}\nRemaining coins: ${result.remainingCoins}`,
 			{
 				inline_keyboard: [
 					[
@@ -389,6 +430,7 @@ export const handleTelegramMessage = internalAction({
 		message: v.any(),
 	},
 	handler: async (ctx, { message }) => {
+		const deployment = resolveTelegramDeployment();
 		const chatId = String(message.chat.id);
 		const messageId = message.message_id;
 		const text = message.text || message.caption || "";
@@ -425,12 +467,18 @@ export const handleTelegramMessage = internalAction({
 		}
 
 		if (!user) {
-			await handleNewUser(ctx, chatId, username, firstName);
+			await handleNewUser(ctx, chatId, username, firstName, deployment);
 			return;
 		}
 
 		// handle user state (support, feedback, onboarding, etc.)
-		const stateHandled = await handleUserState(ctx, chatId, text, user);
+		const stateHandled = await handleUserState(
+			ctx,
+			chatId,
+			text,
+			user,
+			deployment,
+		);
 		if (stateHandled) return;
 
 		if (user.isBanned) {
@@ -452,9 +500,10 @@ export const handleTelegramMessage = internalAction({
 
 		const lowerText = text.toLowerCase().trim().replace(/^\//, "");
 
-		if (await handleCommand(ctx, chatId, lowerText, text, user)) return;
+		if (await handleCommand(ctx, chatId, lowerText, user, deployment)) return;
 
-		if (await handleVoucherRequest(ctx, chatId, lowerText, user)) return;
+		if (await handleVoucherRequest(ctx, chatId, lowerText, user, deployment))
+			return;
 
 		if (intent === "unknown") {
 			await ctx.scheduler.runAfter(
@@ -472,6 +521,7 @@ export const sendMessageAction = internalAction({
 		text: v.string(),
 	},
 	handler: async (ctx, { chatId, text }) => {
+		resolveTelegramDeployment();
 		await sendTelegramMessage(chatId, text, undefined, ctx);
 	},
 });
@@ -484,6 +534,7 @@ export const sendWebAppMessageAction = internalAction({
 		buttonText: v.optional(v.string()),
 	},
 	handler: async (ctx, { chatId, text, webAppUrl, buttonText }) => {
+		resolveTelegramDeployment();
 		await sendTelegramMessage(
 			chatId,
 			text,
@@ -507,25 +558,27 @@ export const sendAdminMessageAction = internalAction({
 		text: v.string(),
 	},
 	handler: async (_ctx, { chatId, text }) => {
+		const deployment = resolveTelegramDeployment();
 		await sendTelegramMessage(
 			chatId,
 			formatAdminTelegramMessage(text),
-			feedbackWebAppKeyboard(),
+			feedbackWebAppKeyboard(deployment),
 		);
 	},
 });
 
 function formatUploaderReportCaption(
 	voucherType: "5" | "10" | "20",
-	barcodeNumber?: string,
+	barcodeNumber: string | undefined,
+	profile: RegionalProfile,
 ): string {
 	const suffix =
 		barcodeNumber && barcodeNumber.length >= 4
 			? barcodeNumber.slice(-4)
 			: barcodeNumber;
 	const voucherLabel = suffix
-		? `€${voucherType} voucher (ending in ${suffix})`
-		: `€${voucherType} voucher`;
+		? `${formatMoney(profile, Number(voucherType))} voucher (ending in ${suffix})`
+		: `${formatMoney(profile, Number(voucherType))} voucher`;
 
 	return (
 		"⚠️ <b>Someone has reported one of your vouchers as not working.</b>\n\n" +
@@ -546,6 +599,7 @@ export const sendUploaderReportMessage = internalAction({
 		ctx,
 		{ uploaderChatId, voucherId, voucherType, imageStorageId, barcodeNumber },
 	) => {
+		const deployment = resolveTelegramDeployment();
 		const replyMarkup = {
 			inline_keyboard: [
 				[
@@ -562,7 +616,11 @@ export const sendUploaderReportMessage = internalAction({
 				],
 			],
 		};
-		const caption = formatUploaderReportCaption(voucherType, barcodeNumber);
+		const caption = formatUploaderReportCaption(
+			voucherType,
+			barcodeNumber,
+			deployment.profile,
+		);
 		const imageUrl = await ctx.storage.getUrl(imageStorageId);
 
 		if (imageUrl) {
@@ -598,7 +656,7 @@ async function sendTelegramMessage(
 	replyMarkup?: Record<string, unknown>,
 	logCtx?: ActionCtx,
 ) {
-	const token = process.env.TELEGRAM_BOT_TOKEN;
+	const token = getTelegramBotToken();
 	if (!token) {
 		console.error("TELEGRAM_BOT_TOKEN is not set");
 		return;
@@ -642,7 +700,7 @@ async function sendTelegramPhoto(
 	caption?: string,
 	replyMarkup?: Record<string, unknown>,
 ): Promise<boolean> {
-	const token = process.env.TELEGRAM_BOT_TOKEN;
+	const token = getTelegramBotToken();
 	if (!token) {
 		return false;
 	}
@@ -697,68 +755,21 @@ async function sendTelegramPhoto(
 	}
 }
 
-async function setBotCommands() {
-	const token = process.env.TELEGRAM_BOT_TOKEN;
-	if (!token) {
-		console.error("TELEGRAM_BOT_TOKEN is not set");
-		return;
-	}
-
-	const commands = [
-		{ command: "help", description: "Show help menu" },
-		{ command: "balance", description: "Check your coin balance" },
-		{ command: "share", description: "Share the bot with friends" },
-		{ command: "account", description: "Open My Account" },
-		{ command: "donate", description: "Support the project" },
-	];
-
-	const url = telegramApiUrl(token, "setMyCommands");
-	try {
-		const response = await fetch(url, {
-			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ commands }),
-		});
-
-		if (!response.ok) {
-			const errorText = await response.text();
-			console.error("Failed to set bot commands:", errorText);
-		} else {
-			console.log("Bot commands registered successfully");
-		}
-	} catch (error) {
-		console.error("Network error setting bot commands:", error);
-	}
-
-	const menuButtonUrl = telegramApiUrl(token, "setChatMenuButton");
-	try {
-		const response = await fetch(menuButtonUrl, {
-			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({
-				menu_button: {
-					type: "web_app",
-					text: "My Account",
-					web_app: { url: getMiniAppUrl() },
-				},
-			}),
-		});
-
-		if (!response.ok) {
-			const errorText = await response.text();
-			console.error("Failed to set chat menu button:", errorText);
-		} else {
-			console.log("Chat menu button set to My Account Mini App");
-		}
-	} catch (error) {
-		console.error("Network error setting chat menu button:", error);
-	}
-}
-
 export const registerBotCommands = internalAction({
 	args: {},
 	handler: async () => {
-		await setBotCommands();
+		await registerTelegramBotCommands({
+			client: realTelegramRegistrationClient(),
+		});
+	},
+});
+
+export const registerWebhook = internalAction({
+	args: {},
+	handler: async () => {
+		await registerTelegramWebhook({
+			client: realTelegramRegistrationClient(),
+		});
 	},
 });
 
@@ -767,8 +778,10 @@ export const handleTelegramCallback = internalAction({
 		callbackQuery: v.any(),
 	},
 	handler: async (ctx, { callbackQuery }) => {
+		const deployment = resolveTelegramDeployment();
 		const c: CallbackContext = {
 			ctx,
+			deployment,
 			chatId: String(callbackQuery.message.chat.id),
 			telegramUserId: String(callbackQuery.from.id),
 			callbackId: callbackQuery.id,
@@ -783,57 +796,8 @@ export const handleTelegramCallback = internalAction({
 	},
 });
 
-async function editTelegramMessageText(
-	chatId: string,
-	messageId: number,
-	text: string,
-) {
-	const token = process.env.TELEGRAM_BOT_TOKEN;
-	if (!token) {
-		return;
-	}
-
-	const url = telegramApiUrl(token, "editMessageText");
-	try {
-		await fetch(url, {
-			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({
-				chat_id: chatId,
-				message_id: messageId,
-				text,
-				parse_mode: "HTML",
-				reply_markup: { inline_keyboard: [] },
-			}),
-		});
-	} catch (error) {
-		console.error("Network error editing message text:", error);
-	}
-}
-
-async function answerTelegramCallback(callbackQueryId: string, text?: string) {
-	const token = process.env.TELEGRAM_BOT_TOKEN;
-	if (!token) {
-		return;
-	}
-
-	const url = telegramApiUrl(token, "answerCallbackQuery");
-	try {
-		await fetch(url, {
-			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({
-				callback_query_id: callbackQueryId,
-				text: text,
-			}),
-		});
-	} catch (error) {
-		console.error("Network error answering callback:", error);
-	}
-}
-
 async function getTelegramFileUrl(fileId: string): Promise<string> {
-	const token = process.env.TELEGRAM_BOT_TOKEN;
+	const token = getTelegramBotToken();
 	if (!token) {
 		throw new Error("TELEGRAM_BOT_TOKEN is not set");
 	}
@@ -888,7 +852,7 @@ async function performHealthCheck(ctx: ActionCtx): Promise<HealthCheckResult> {
 		}
 	}
 
-	const telegramToken = process.env.TELEGRAM_BOT_TOKEN;
+	const telegramToken = getTelegramBotToken();
 	let telegramTest: { success: boolean; message: string };
 	if (!telegramToken) {
 		telegramTest = {

@@ -1,4 +1,5 @@
 import type { ActionCtx } from "../../convex/_generated/server";
+import type { ResolvedDeployment } from "../lib/regionalConfig";
 import type { BotAdapter } from "./botAdapter";
 
 export const CALLBACK_KINDS = {
@@ -44,6 +45,7 @@ export type CallbackEvent =
 
 export interface CallbackContext {
 	ctx: ActionCtx;
+	deployment: ResolvedDeployment;
 	chatId: string;
 	telegramUserId: string;
 	callbackId: string;

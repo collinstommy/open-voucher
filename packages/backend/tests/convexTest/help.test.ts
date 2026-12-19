@@ -107,7 +107,7 @@ describe("Help Command", () => {
 		expect(buttonTexts).not.toContain("🆕 View updates");
 
 		const myAccount = buttons.find((b: { text: string }) => b.text === "📱 My Account");
-		expect(myAccount?.web_app?.url).toBe("https://openvouchers.org/app");
+		expect(myAccount?.web_app?.url).toBe("https://dev.openvouchers.org/app");
 	});
 });
 
@@ -140,7 +140,7 @@ describe("Account command", () => {
 		const replyMarkup = JSON.parse(accountMsg?.replyMarkup || "{}");
 		const button = replyMarkup.inline_keyboard.flat()[0];
 		expect(button.text).toBe("📱 Open My Account");
-		expect(button.web_app.url).toBe("https://openvouchers.org/app");
+		expect(button.web_app.url).toBe("https://dev.openvouchers.org/app");
 	});
 });
 

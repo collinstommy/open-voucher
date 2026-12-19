@@ -1,4 +1,6 @@
 import { v } from "convex/values";
+import { resolveRuntimeDeployment } from "../src/lib/deploymentConfig";
+import { getSampleVoucherSettingKey } from "../src/telegram/regional";
 import type { Id } from "./_generated/dataModel";
 import { adminMutation, adminQuery } from "./adminGuards";
 
@@ -111,9 +113,12 @@ export const getFailedUploads = adminQuery({
 export const getSampleVoucherImageUrl = adminQuery({
 	args: {},
 	handler: async (ctx) => {
+		const { region } = resolveRuntimeDeployment(process.env);
 		const setting = await ctx.db
 			.query("settings")
-			.withIndex("by_key", (q) => q.eq("key", "sample-voucher-image"))
+			.withIndex("by_key", (q) =>
+				q.eq("key", getSampleVoucherSettingKey(region)),
+			)
 			.first();
 
 		if (!setting?.value) return null;

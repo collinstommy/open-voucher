@@ -13,7 +13,7 @@ on("faq", async (c, event, bot) => {
 			await bot.sendMessage(
 				c.chatId,
 				"Choose an option below",
-				helpMenuKeyboard(),
+				helpMenuKeyboard(c.deployment),
 			);
 			break;
 		}
@@ -21,7 +21,7 @@ on("faq", async (c, event, bot) => {
 			await bot.sendMessage(
 				c.chatId,
 				RETURN_VOUCHER_REPLY_TEXT,
-				returnVoucherReplyKeyboard(),
+				returnVoucherReplyKeyboard(c.deployment),
 			);
 			break;
 		}
