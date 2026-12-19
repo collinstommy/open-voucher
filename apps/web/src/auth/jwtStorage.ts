@@ -1,14 +1,16 @@
 import {
 	type DeploymentTarget,
 	getActiveDeploymentTarget,
-	getDeploymentEndpoints,
 } from "@/lib/deployment";
+import {
+	MiniAppAuthError,
+	requestMiniAppJwt,
+} from "@open-voucher/backend/src/lib/miniAppAuth";
 import {
 	clearStoredJwtToken,
 	getJwtStorageKey,
 	isJwtExpired as isSessionJwtExpired,
 	readStoredJwtToken,
-	validateJwtForTarget,
 	writeStoredJwtToken,
 } from "@open-voucher/backend/src/lib/authSession";
 
@@ -18,10 +20,17 @@ export function getJwtKey(
 	return getJwtStorageKey(target);
 }
 
+function telegramInitData() {
+	if (typeof window === "undefined") return undefined;
+	return (window as Window & { Telegram?: { WebApp?: { initData?: string } } })
+		.Telegram?.WebApp?.initData;
+}
+
 export function readStoredJwt(
 	target: DeploymentTarget = getActiveDeploymentTarget(),
 ): string | null {
-	if (typeof window === "undefined") return null;
+	// A fresh Telegram launch must authenticate the current bot and account.
+	if (typeof window === "undefined" || telegramInitData()) return null;
 	return readStoredJwtToken(window.localStorage, target);
 }
 
@@ -39,54 +48,29 @@ export function clearStoredJwt(
 	clearStoredJwtToken(window.localStorage, target);
 }
 
-function getSiteUrl(target: DeploymentTarget) {
-	return getDeploymentEndpoints(target).siteUrl;
-}
-
 export function isJwtExpired(jwt: string): boolean {
 	return isSessionJwtExpired(jwt);
 }
 
-/** Fetch JWT from HTTP (Telegram or dev). Persists to localStorage. */
+/** Fetch JWT from the selected deployment only. Never retries another database. */
 export async function fetchJwt(
 	target: DeploymentTarget = getActiveDeploymentTarget(),
 ): Promise<string> {
 	const existing = readStoredJwt(target);
 	if (existing) return existing;
 
-	const siteUrl = getSiteUrl(target);
+	const isLocalhost = window.location.hostname === "localhost";
 
-	if (window.location.hostname === "localhost") {
-		const res = await fetch(`${siteUrl}/api/dev-auth`, { method: "POST" });
-		const data = await res.json();
-		if (!res.ok) throw new Error(data.error ?? "Dev auth failed");
-		const validation = validateJwtForTarget(data.jwt, target);
-		if (!validation.ok) {
-			throw new Error(`Authentication token mismatch: ${validation.reason}`);
-		}
-		writeStoredJwt(data.jwt, target);
-		return data.jwt;
-	}
-
-	const tg = (
-		window as Window & { Telegram?: { WebApp?: { initData?: string } } }
-	).Telegram?.WebApp;
-	if (!tg?.initData) {
-		throw new Error("Open this page in Telegram");
-	}
-
-	const res = await fetch(`${siteUrl}/api/telegram-auth`, {
-		method: "POST",
-		headers: { "Content-Type": "application/json" },
-		body: JSON.stringify({ initData: tg.initData }),
+	const result = await requestMiniAppJwt({
+		target,
+		mode: isLocalhost ? "dev" : "telegram",
+		initData: telegramInitData(),
+		fetchImpl: fetch,
 	});
-	const data = await res.json();
-	if (!res.ok) throw new Error(data.error ?? "Authentication failed");
-
-	const validation = validateJwtForTarget(data.jwt, target);
-	if (!validation.ok) {
-		throw new Error(`Authentication token mismatch: ${validation.reason}`);
+	if (!result.ok) {
+		throw new MiniAppAuthError(result.error);
 	}
-	writeStoredJwt(data.jwt, target);
-	return data.jwt;
+
+	writeStoredJwt(result.token, target);
+	return result.token;
 }

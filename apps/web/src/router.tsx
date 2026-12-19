@@ -5,18 +5,38 @@ import { ConvexQueryClient } from "@convex-dev/react-query";
 import { ConvexReactClient } from "convex/react";
 import { routeTree } from "./routeTree.gen";
 import Loader from "./components/loader";
-import { getConvexUrl } from "@/lib/deployment";
+import { RouteTargetStop } from "@/components/RouteTargetStop";
+import { resolveCurrentWebRoute } from "@/lib/deployment";
 import { JwtAuthProvider } from "@/auth/JwtAuthProvider";
 import "./index.css";
 
-export function getRouter() {
-	const CONVEX_URL = getConvexUrl();
-	const convex = new ConvexReactClient(CONVEX_URL, {
+export async function getRouter() {
+	const resolved = await resolveCurrentWebRoute();
+
+	if (resolved.kind === "unknown") {
+		const queryClient = new QueryClient();
+		return routerWithQueryClient(
+			createTanStackRouter({
+				routeTree,
+				defaultPendingComponent: () => <Loader />,
+				defaultNotFoundComponent: () => (
+					<RouteTargetStop reason={resolved.reason} />
+				),
+				context: {
+					queryClient,
+					convexClient: null,
+					convexQueryClient: null,
+				},
+				Wrap: () => <RouteTargetStop reason={resolved.reason} />,
+			}),
+			queryClient,
+		);
+	}
+
+	const convex = new ConvexReactClient(resolved.endpoints.cloudUrl, {
 		unsavedChangesWarning: false,
 	});
-
 	const convexQueryClient = new ConvexQueryClient(convex);
-
 	const queryClient: QueryClient = new QueryClient({
 		defaultOptions: {
 			queries: {
@@ -27,24 +47,29 @@ export function getRouter() {
 	});
 	convexQueryClient.connect(queryClient);
 
-	const router = routerWithQueryClient(
+	return routerWithQueryClient(
 		createTanStackRouter({
 			routeTree,
 			defaultPreload: "intent",
 			defaultPendingComponent: () => <Loader />,
 			defaultNotFoundComponent: () => <div>Not Found</div>,
-			context: { queryClient, convexClient: convex, convexQueryClient },
+			context: {
+				queryClient,
+				convexClient: convex,
+				convexQueryClient,
+			},
 			Wrap: ({ children }) => (
-				<JwtAuthProvider client={convex}>{children}</JwtAuthProvider>
+				<JwtAuthProvider client={convex} target={resolved.target}>
+					{children}
+				</JwtAuthProvider>
 			),
 		}),
 		queryClient,
 	);
-	return router;
 }
 
 declare module "@tanstack/react-router" {
 	interface Register {
-		router: ReturnType<typeof getRouter>;
+		router: Awaited<ReturnType<typeof getRouter>>;
 	}
 }

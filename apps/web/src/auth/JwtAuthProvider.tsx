@@ -23,6 +23,7 @@ import {
 type JwtAuthContextValue = {
 	jwt: string | null;
 	setJwt: (jwt: string | null) => void;
+	target: DeploymentTarget;
 };
 
 type JwtSessionState = {
@@ -36,6 +37,10 @@ export function useJwtAuth() {
 	const ctx = useContext(JwtAuthContext);
 	if (!ctx) throw new Error("useJwtAuth must be used within JwtAuthProvider");
 	return ctx;
+}
+
+export function useActiveDeploymentTarget(): DeploymentTarget {
+	return useJwtAuth().target;
 }
 
 function targetKey(target: DeploymentTarget): string {
@@ -56,12 +61,13 @@ function useConvexAuthFromJwt() {
 
 export function JwtAuthProvider({
 	client,
+	target = getActiveDeploymentTarget(),
 	children,
 }: {
 	client: ConvexReactClient;
+	target?: DeploymentTarget;
 	children: ReactNode;
 }) {
-	const target = getActiveDeploymentTarget();
 	const activeKey = targetKey(target);
 	const [session, setSession] = useState<JwtSessionState>(() => ({
 		targetKey: activeKey,
@@ -78,41 +84,46 @@ export function JwtAuthProvider({
 		if (session.targetKey !== activeKey) {
 			setSession({ targetKey: activeKey, jwt: readStoredJwt(target) });
 		}
-	}, [activeKey, session.targetKey, target.region, target.environment]);
+	}, [
+		activeKey,
+		session.targetKey,
+		target,
+	]);
 
-	const setJwt = useCallback((value: string | null) => {
-		const activeTarget = getActiveDeploymentTarget();
-		const key = targetKey(activeTarget);
-		if (value) {
-			const validation = validateJwtForTarget(value, activeTarget);
-			if (!validation.ok) {
-				clearStoredJwt(activeTarget);
-				setSession({ targetKey: key, jwt: null });
-				return;
+	const setJwt = useCallback(
+		(value: string | null) => {
+			const key = targetKey(target);
+			if (value) {
+				const validation = validateJwtForTarget(value, target);
+				if (!validation.ok) {
+					clearStoredJwt(target);
+					setSession({ targetKey: key, jwt: null });
+					return;
+				}
+				writeStoredJwt(value, target);
+			} else {
+				clearStoredJwt(target);
 			}
-			writeStoredJwt(value, activeTarget);
-		} else {
-			clearStoredJwt(activeTarget);
-		}
-		setSession({ targetKey: key, jwt: value });
-	}, []);
+			setSession({ targetKey: key, jwt: value });
+		},
+		[target],
+	);
 
 	useEffect(() => {
 		const onStorage = (e: StorageEvent) => {
-			const activeTarget = getActiveDeploymentTarget();
-			if (e.key === getJwtKey(activeTarget)) {
+			if (e.key === getJwtKey(target)) {
 				setSession({
-					targetKey: targetKey(activeTarget),
-					jwt: readStoredJwt(activeTarget),
+					targetKey: activeKey,
+					jwt: readStoredJwt(target),
 				});
 			}
 		};
 		window.addEventListener("storage", onStorage);
 		return () => window.removeEventListener("storage", onStorage);
-	}, []);
+	}, [activeKey, target]);
 
 	return (
-		<JwtAuthContext.Provider value={{ jwt, setJwt }}>
+		<JwtAuthContext.Provider value={{ jwt, setJwt, target }}>
 			<ConvexProviderWithAuth client={client} useAuth={useConvexAuthFromJwt}>
 				{children}
 			</ConvexProviderWithAuth>

@@ -1,7 +1,14 @@
+import { createIsomorphicFn } from "@tanstack/react-start";
 import {
 	resolveDeploymentEndpoints,
 	type DeploymentEndpoints,
 } from "@open-voucher/backend/src/lib/deploymentConfig";
+import {
+	normalizeWebPathname,
+	resolveMiniAppPath,
+	resolveWebRoute,
+	type WebRouteResolution,
+} from "@open-voucher/backend/src/lib/miniAppRouting";
 import type {
 	DeploymentTarget,
 	Environment,
@@ -12,7 +19,8 @@ import {
 	type WebDeployment,
 } from "@open-voucher/backend/src/lib/webDeployment";
 
-export type { DeploymentTarget, Environment, Region };
+export type { DeploymentTarget, Environment, Region, WebRouteResolution };
+export { resolveWebRoute };
 export type Deployment = WebDeployment;
 
 export function deploymentToEnvironment(deployment: Deployment): Environment {
@@ -20,18 +28,42 @@ export function deploymentToEnvironment(deployment: Deployment): Environment {
 }
 
 export function getRegionFromPathname(pathname: string | undefined): Region {
-	if (!pathname) return "ie";
-	return pathname === "/ni" || pathname.startsWith("/ni/") ? "ni" : "ie";
+	const resolved = resolveMiniAppPath(pathname);
+	if (resolved.kind === "mini-app") return resolved.region;
+	const normalized = normalizeWebPathname(pathname);
+	if (normalized === "/ni" || normalized.startsWith("/ni/")) return "ni";
+	return "ie";
 }
 
-function resolveCurrentWebDeployment() {
+type InitialWebLocation = {
+	readonly pathname: string;
+	readonly hostname: string | null;
+};
+
+const getInitialWebLocation = createIsomorphicFn()
+	.client((): InitialWebLocation => {
+		return {
+			pathname: window.location.pathname,
+			hostname: window.location.hostname,
+		};
+	})
+	.server(async (): Promise<InitialWebLocation> => {
+		const { getRequest } = await import("@tanstack/react-start/server");
+		const url = new URL(getRequest().url);
+		return { pathname: url.pathname, hostname: url.hostname };
+	});
+
+function resolveCurrentWebDeployment(hostnameOverride?: string | null) {
 	const isServer = typeof window === "undefined";
+	const hostname = isServer
+		? (hostnameOverride ?? null)
+		: window.location.hostname;
 	return resolveWebDeployment({
 		viteDeployment: import.meta.env.VITE_DEPLOYMENT,
 		devMode: import.meta.env.DEV,
 		productionBuild: import.meta.env.PROD,
 		isServer,
-		hostname: isServer ? undefined : window.location.hostname,
+		hostname,
 		storedDeployment: isServer
 			? undefined
 			: localStorage.getItem("convex-deployment"),
@@ -74,4 +106,14 @@ export function getConvexSiteUrl(
 	target: DeploymentTarget = getActiveDeploymentTarget(),
 ): string {
 	return getDeploymentEndpoints(target).siteUrl;
+}
+
+/** Resolve the region and environment from the incoming request before creating clients. */
+export async function resolveCurrentWebRoute(): Promise<WebRouteResolution> {
+	const location = await getInitialWebLocation();
+	const deployment = resolveCurrentWebDeployment(location.hostname);
+	return resolveWebRoute({
+		pathname: location.pathname,
+		environment: deploymentToEnvironment(deployment.deployment),
+	});
 }

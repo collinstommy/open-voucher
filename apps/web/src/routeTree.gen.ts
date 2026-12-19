@@ -16,6 +16,7 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppIndexRouteImport } from './routes/app/index'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
+import { Route as NiAppRouteImport } from './routes/ni/app'
 import { Route as AppTransactionsRouteImport } from './routes/app/transactions'
 import { Route as AppMyUploadsRouteImport } from './routes/app/my-uploads'
 import { Route as AppMyClaimsRouteImport } from './routes/app/my-claims'
@@ -31,7 +32,14 @@ import { Route as AdminEvalsRouteImport } from './routes/admin/evals'
 import { Route as AdminChecksRouteImport } from './routes/admin/checks'
 import { Route as AdminBannedRouteImport } from './routes/admin/banned'
 import { Route as AdminAnalyticsRouteImport } from './routes/admin/analytics'
+import { Route as NiAppIndexRouteImport } from './routes/ni/app/index'
 import { Route as AdminUsersIndexRouteImport } from './routes/admin/users/index'
+import { Route as NiAppTransactionsRouteImport } from './routes/ni/app/transactions'
+import { Route as NiAppMyUploadsRouteImport } from './routes/ni/app/my-uploads'
+import { Route as NiAppMyClaimsRouteImport } from './routes/ni/app/my-claims'
+import { Route as NiAppFeedbackRouteImport } from './routes/ni/app/feedback'
+import { Route as NiAppFaqRouteImport } from './routes/ni/app/faq'
+import { Route as NiAppAvailabilityRouteImport } from './routes/ni/app/availability'
 import { Route as AdminUsersUserIdRouteImport } from './routes/admin/users/$userId'
 
 const UpdatesRoute = UpdatesRouteImport.update({
@@ -68,6 +76,11 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => AdminRoute,
+} as any)
+const NiAppRoute = NiAppRouteImport.update({
+  id: '/ni/app',
+  path: '/ni/app',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const AppTransactionsRoute = AppTransactionsRouteImport.update({
   id: '/transactions',
@@ -144,10 +157,45 @@ const AdminAnalyticsRoute = AdminAnalyticsRouteImport.update({
   path: '/analytics',
   getParentRoute: () => AdminRoute,
 } as any)
+const NiAppIndexRoute = NiAppIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => NiAppRoute,
+} as any)
 const AdminUsersIndexRoute = AdminUsersIndexRouteImport.update({
   id: '/users/',
   path: '/users/',
   getParentRoute: () => AdminRoute,
+} as any)
+const NiAppTransactionsRoute = NiAppTransactionsRouteImport.update({
+  id: '/transactions',
+  path: '/transactions',
+  getParentRoute: () => NiAppRoute,
+} as any)
+const NiAppMyUploadsRoute = NiAppMyUploadsRouteImport.update({
+  id: '/my-uploads',
+  path: '/my-uploads',
+  getParentRoute: () => NiAppRoute,
+} as any)
+const NiAppMyClaimsRoute = NiAppMyClaimsRouteImport.update({
+  id: '/my-claims',
+  path: '/my-claims',
+  getParentRoute: () => NiAppRoute,
+} as any)
+const NiAppFeedbackRoute = NiAppFeedbackRouteImport.update({
+  id: '/feedback',
+  path: '/feedback',
+  getParentRoute: () => NiAppRoute,
+} as any)
+const NiAppFaqRoute = NiAppFaqRouteImport.update({
+  id: '/faq',
+  path: '/faq',
+  getParentRoute: () => NiAppRoute,
+} as any)
+const NiAppAvailabilityRoute = NiAppAvailabilityRouteImport.update({
+  id: '/availability',
+  path: '/availability',
+  getParentRoute: () => NiAppRoute,
 } as any)
 const AdminUsersUserIdRoute = AdminUsersUserIdRouteImport.update({
   id: '/users/$userId',
@@ -176,10 +224,18 @@ export interface FileRoutesByFullPath {
   '/app/my-claims': typeof AppMyClaimsRoute
   '/app/my-uploads': typeof AppMyUploadsRoute
   '/app/transactions': typeof AppTransactionsRoute
+  '/ni/app': typeof NiAppRouteWithChildren
   '/admin/': typeof AdminIndexRoute
   '/app/': typeof AppIndexRoute
   '/admin/users/$userId': typeof AdminUsersUserIdRoute
+  '/ni/app/availability': typeof NiAppAvailabilityRoute
+  '/ni/app/faq': typeof NiAppFaqRoute
+  '/ni/app/feedback': typeof NiAppFeedbackRoute
+  '/ni/app/my-claims': typeof NiAppMyClaimsRoute
+  '/ni/app/my-uploads': typeof NiAppMyUploadsRoute
+  '/ni/app/transactions': typeof NiAppTransactionsRoute
   '/admin/users': typeof AdminUsersIndexRoute
+  '/ni/app/': typeof NiAppIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -203,7 +259,14 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminIndexRoute
   '/app': typeof AppIndexRoute
   '/admin/users/$userId': typeof AdminUsersUserIdRoute
+  '/ni/app/availability': typeof NiAppAvailabilityRoute
+  '/ni/app/faq': typeof NiAppFaqRoute
+  '/ni/app/feedback': typeof NiAppFeedbackRoute
+  '/ni/app/my-claims': typeof NiAppMyClaimsRoute
+  '/ni/app/my-uploads': typeof NiAppMyUploadsRoute
+  '/ni/app/transactions': typeof NiAppTransactionsRoute
   '/admin/users': typeof AdminUsersIndexRoute
+  '/ni/app': typeof NiAppIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -227,10 +290,18 @@ export interface FileRoutesById {
   '/app/my-claims': typeof AppMyClaimsRoute
   '/app/my-uploads': typeof AppMyUploadsRoute
   '/app/transactions': typeof AppTransactionsRoute
+  '/ni/app': typeof NiAppRouteWithChildren
   '/admin/': typeof AdminIndexRoute
   '/app/': typeof AppIndexRoute
   '/admin/users/$userId': typeof AdminUsersUserIdRoute
+  '/ni/app/availability': typeof NiAppAvailabilityRoute
+  '/ni/app/faq': typeof NiAppFaqRoute
+  '/ni/app/feedback': typeof NiAppFeedbackRoute
+  '/ni/app/my-claims': typeof NiAppMyClaimsRoute
+  '/ni/app/my-uploads': typeof NiAppMyUploadsRoute
+  '/ni/app/transactions': typeof NiAppTransactionsRoute
   '/admin/users/': typeof AdminUsersIndexRoute
+  '/ni/app/': typeof NiAppIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -255,10 +326,18 @@ export interface FileRouteTypes {
     | '/app/my-claims'
     | '/app/my-uploads'
     | '/app/transactions'
+    | '/ni/app'
     | '/admin/'
     | '/app/'
     | '/admin/users/$userId'
+    | '/ni/app/availability'
+    | '/ni/app/faq'
+    | '/ni/app/feedback'
+    | '/ni/app/my-claims'
+    | '/ni/app/my-uploads'
+    | '/ni/app/transactions'
     | '/admin/users'
+    | '/ni/app/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -282,7 +361,14 @@ export interface FileRouteTypes {
     | '/admin'
     | '/app'
     | '/admin/users/$userId'
+    | '/ni/app/availability'
+    | '/ni/app/faq'
+    | '/ni/app/feedback'
+    | '/ni/app/my-claims'
+    | '/ni/app/my-uploads'
+    | '/ni/app/transactions'
     | '/admin/users'
+    | '/ni/app'
   id:
     | '__root__'
     | '/'
@@ -305,10 +391,18 @@ export interface FileRouteTypes {
     | '/app/my-claims'
     | '/app/my-uploads'
     | '/app/transactions'
+    | '/ni/app'
     | '/admin/'
     | '/app/'
     | '/admin/users/$userId'
+    | '/ni/app/availability'
+    | '/ni/app/faq'
+    | '/ni/app/feedback'
+    | '/ni/app/my-claims'
+    | '/ni/app/my-uploads'
+    | '/ni/app/transactions'
     | '/admin/users/'
+    | '/ni/app/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -317,6 +411,7 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   TelegramRoute: typeof TelegramRoute
   UpdatesRoute: typeof UpdatesRoute
+  NiAppRoute: typeof NiAppRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
@@ -369,6 +464,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/'
       preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof AdminRoute
+    }
+    '/ni/app': {
+      id: '/ni/app'
+      path: '/ni/app'
+      fullPath: '/ni/app'
+      preLoaderRoute: typeof NiAppRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/app/transactions': {
       id: '/app/transactions'
@@ -475,12 +577,61 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminAnalyticsRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/ni/app/': {
+      id: '/ni/app/'
+      path: '/'
+      fullPath: '/ni/app/'
+      preLoaderRoute: typeof NiAppIndexRouteImport
+      parentRoute: typeof NiAppRoute
+    }
     '/admin/users/': {
       id: '/admin/users/'
       path: '/users'
       fullPath: '/admin/users'
       preLoaderRoute: typeof AdminUsersIndexRouteImport
       parentRoute: typeof AdminRoute
+    }
+    '/ni/app/transactions': {
+      id: '/ni/app/transactions'
+      path: '/transactions'
+      fullPath: '/ni/app/transactions'
+      preLoaderRoute: typeof NiAppTransactionsRouteImport
+      parentRoute: typeof NiAppRoute
+    }
+    '/ni/app/my-uploads': {
+      id: '/ni/app/my-uploads'
+      path: '/my-uploads'
+      fullPath: '/ni/app/my-uploads'
+      preLoaderRoute: typeof NiAppMyUploadsRouteImport
+      parentRoute: typeof NiAppRoute
+    }
+    '/ni/app/my-claims': {
+      id: '/ni/app/my-claims'
+      path: '/my-claims'
+      fullPath: '/ni/app/my-claims'
+      preLoaderRoute: typeof NiAppMyClaimsRouteImport
+      parentRoute: typeof NiAppRoute
+    }
+    '/ni/app/feedback': {
+      id: '/ni/app/feedback'
+      path: '/feedback'
+      fullPath: '/ni/app/feedback'
+      preLoaderRoute: typeof NiAppFeedbackRouteImport
+      parentRoute: typeof NiAppRoute
+    }
+    '/ni/app/faq': {
+      id: '/ni/app/faq'
+      path: '/faq'
+      fullPath: '/ni/app/faq'
+      preLoaderRoute: typeof NiAppFaqRouteImport
+      parentRoute: typeof NiAppRoute
+    }
+    '/ni/app/availability': {
+      id: '/ni/app/availability'
+      path: '/availability'
+      fullPath: '/ni/app/availability'
+      preLoaderRoute: typeof NiAppAvailabilityRouteImport
+      parentRoute: typeof NiAppRoute
     }
     '/admin/users/$userId': {
       id: '/admin/users/$userId'
@@ -546,22 +697,48 @@ const AppRouteChildren: AppRouteChildren = {
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
+interface NiAppRouteChildren {
+  NiAppAvailabilityRoute: typeof NiAppAvailabilityRoute
+  NiAppFaqRoute: typeof NiAppFaqRoute
+  NiAppFeedbackRoute: typeof NiAppFeedbackRoute
+  NiAppMyClaimsRoute: typeof NiAppMyClaimsRoute
+  NiAppMyUploadsRoute: typeof NiAppMyUploadsRoute
+  NiAppTransactionsRoute: typeof NiAppTransactionsRoute
+  NiAppIndexRoute: typeof NiAppIndexRoute
+}
+
+const NiAppRouteChildren: NiAppRouteChildren = {
+  NiAppAvailabilityRoute: NiAppAvailabilityRoute,
+  NiAppFaqRoute: NiAppFaqRoute,
+  NiAppFeedbackRoute: NiAppFeedbackRoute,
+  NiAppMyClaimsRoute: NiAppMyClaimsRoute,
+  NiAppMyUploadsRoute: NiAppMyUploadsRoute,
+  NiAppTransactionsRoute: NiAppTransactionsRoute,
+  NiAppIndexRoute: NiAppIndexRoute,
+}
+
+const NiAppRouteWithChildren = NiAppRoute._addFileChildren(NiAppRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRouteWithChildren,
   AppRoute: AppRouteWithChildren,
   TelegramRoute: TelegramRoute,
   UpdatesRoute: UpdatesRoute,
+  NiAppRoute: NiAppRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
 
 import type { getRouter } from './router.tsx'
+
 import type { createStart } from '@tanstack/react-start'
+
 declare module '@tanstack/react-start' {
   interface Register {
     ssr: true
+
     router: Awaited<ReturnType<typeof getRouter>>
   }
 }

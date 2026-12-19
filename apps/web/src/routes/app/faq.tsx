@@ -1,24 +1,14 @@
-import { AppHeader } from "@/components/mini-app/AppHeader";
-import { FaqAccordion } from "@/components/mini-app/FaqAccordion";
-import { APP_FAQ_ITEMS } from "@/lib/faqContent";
+import { FaqScreen } from "@/components/mini-app/pages/FaqScreen";
 import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/app/faq")({
 	validateSearch: (search: Record<string, unknown>) => ({
 		item: typeof search.item === "string" ? search.item : undefined,
 	}),
-	component: FaqPage,
+	component: FaqRoute,
 });
 
-function FaqPage() {
+function FaqRoute() {
 	const { item } = Route.useSearch();
-
-	return (
-		<div className="flex flex-col flex-1 min-h-0">
-			<AppHeader title="FAQ" />
-			<div className="flex-1 overflow-auto bg-slate-50 p-4">
-				<FaqAccordion items={APP_FAQ_ITEMS} openId={item} />
-			</div>
-		</div>
-	);
+	return <FaqScreen openId={item} />;
 }
