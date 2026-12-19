@@ -3,13 +3,20 @@ import dayjs from "dayjs";
 import { firstMatchingBarcode } from "../src/lib/barcode";
 import { applyCoinDelta } from "../src/lib/coinLedger";
 import { CLAIM_COSTS, UPLOAD_REWARDS } from "../src/lib/constants";
+import { resolveRuntimeDeployment } from "../src/lib/deploymentConfig";
+import { getRegionalHour } from "../src/lib/regionalConfig";
 import { recalculateReportCounts } from "../src/lib/reportCounts";
 import { reportCountsTowardLimits } from "../src/lib/reportOutcome";
+import {
+	isVoucherEligibleInDeployment,
+	isVoucherInDeploymentCurrency,
+} from "../src/lib/voucherCurrency";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import {
 	internalMutation,
 	internalQuery,
+	type MutationCtx,
 	type QueryCtx,
 } from "./_generated/server";
 import { userMutation, userQuery } from "./auth";
@@ -38,9 +45,9 @@ function canReportClaimedVoucher(
 	return getVoucherExpiryCalendarDay(expiryDate) >= getIrishCalendarDay(now);
 }
 
-function pickVoucherFromEarliestDay<
-	T extends { expiryDate: number },
->(vouchers: T[]): T | undefined {
+function pickVoucherFromEarliestDay<T extends { expiryDate: number }>(
+	vouchers: T[],
+): T | undefined {
 	if (vouchers.length === 0) return undefined;
 	const earliestExpiry = Math.min(...vouchers.map((v) => v.expiryDate));
 	const earliestDay = Math.floor(earliestExpiry / 86_400_000);
@@ -48,6 +55,109 @@ function pickVoucherFromEarliestDay<
 		(v) => Math.floor(v.expiryDate / 86_400_000) === earliestDay,
 	);
 	return pool[Math.floor(Math.random() * pool.length)];
+}
+
+type ReportSettlement = "refunded" | "replaced";
+
+async function findReporterReport(
+	ctx: QueryCtx,
+	voucherId: Id<"vouchers">,
+	userId: Id<"users">,
+) {
+	return await ctx.db
+		.query("reports")
+		.withIndex("by_voucher", (q) => q.eq("voucherId", voucherId))
+		.filter((q) => q.eq(q.field("reporterId"), userId))
+		.first();
+}
+
+function isReportEligibleForSettlement(
+	report: {
+		reason: string;
+		outcome?:
+			| "open"
+			| "uploader_admitted"
+			| "uploader_denied"
+			| "admin_cleared";
+		uploaderId: Id<"users">;
+	},
+	voucher: { uploaderId: Id<"users"> },
+): boolean {
+	return (
+		report.reason === "not_working" &&
+		report.outcome !== "admin_cleared" &&
+		report.uploaderId === voucher.uploaderId
+	);
+}
+
+async function hasRefundSince(
+	ctx: QueryCtx,
+	voucherId: Id<"vouchers">,
+	userId: Id<"users">,
+	since: number,
+): Promise<boolean> {
+	const refund = await ctx.db
+		.query("transactions")
+		.withIndex("by_voucher", (q) => q.eq("voucherId", voucherId))
+		.filter((q) =>
+			q.and(
+				q.eq(q.field("userId"), userId),
+				q.eq(q.field("type"), "refund"),
+				q.gte(q.field("createdAt"), since),
+			),
+		)
+		.first();
+	return refund !== null;
+}
+
+async function settleReport(
+	ctx: MutationCtx,
+	reportId: Id<"reports">,
+	settlement: ReportSettlement,
+	replacementVoucherId?: Id<"vouchers">,
+) {
+	await ctx.db.patch(
+		reportId,
+		replacementVoucherId
+			? {
+					settlement: "replaced",
+					replacementVoucherId,
+					settledAt: Date.now(),
+				}
+			: { settlement, settledAt: Date.now() },
+	);
+}
+
+async function existingReportSettlement(
+	ctx: MutationCtx,
+	report: {
+		_id: Id<"reports">;
+		createdAt: number;
+		voucherId: Id<"vouchers">;
+		reporterId: Id<"users">;
+		settlement?: ReportSettlement;
+		replacementVoucherId?: Id<"vouchers">;
+	} | null,
+	userId: Id<"users">,
+	voucherId: Id<"vouchers">,
+): Promise<ReportSettlement | null> {
+	if (!report) return null;
+	if (report.settlement) return report.settlement;
+	if (report.replacementVoucherId) {
+		await settleReport(
+			ctx,
+			report._id,
+			"replaced",
+			report.replacementVoucherId,
+		);
+		return "replaced";
+	}
+	// Legacy reports stored settlement evidence in the ledger or replacement link.
+	if (await hasRefundSince(ctx, voucherId, userId, report.createdAt)) {
+		await settleReport(ctx, report._id, "refunded");
+		return "refunded";
+	}
+	return null;
 }
 
 export const getVoucherByBarcode = internalQuery({
@@ -109,12 +219,13 @@ export const requestVoucher = internalMutation({
 		type: v.union(v.literal("5"), v.literal("10"), v.literal("20")),
 	},
 	handler: async (ctx, { userId, type }) => {
+		const { profile } = resolveRuntimeDeployment(process.env);
 		const user = await ctx.db.get(userId);
 		if (!user) {
 			throw new Error("User not found");
 		}
 
-		const cost = CLAIM_COSTS[type];
+		const cost = profile.coins.claimCosts[type];
 		if (user.coins < cost) {
 			return {
 				success: false,
@@ -141,35 +252,35 @@ export const requestVoucher = internalMutation({
 		}
 
 		// Find available voucher expiring soonest
-		const vouchers = await ctx.db
-			.query("vouchers")
-			.withIndex("by_status_type", (q) =>
-				q.eq("status", "available").eq("type", type),
-			)
-			.filter((q) =>
-				q.and(
-					q.gt(q.field("expiryDate"), now),
-					q.or(
-						q.eq(q.field("validFrom"), undefined),
-						q.lte(q.field("validFrom"), now),
+		const vouchers = (
+			await ctx.db
+				.query("vouchers")
+				.withIndex("by_status_type", (q) =>
+					q.eq("status", "available").eq("type", type),
+				)
+				.filter((q) =>
+					q.and(
+						q.gt(q.field("expiryDate"), now),
+						q.or(
+							q.eq(q.field("validFrom"), undefined),
+							q.lte(q.field("validFrom"), now),
+						),
 					),
-				),
-			)
-			.collect();
+				)
+				.collect()
+		).filter((voucher) => isVoucherEligibleInDeployment(voucher, profile));
 
+		const unavailable = {
+			success: false,
+			error: `No ${profile.currency.symbol}${type} vouchers currently available.`,
+		};
 		if (vouchers.length === 0) {
-			return {
-				success: false,
-				error: `No €${type} vouchers currently available.`,
-			};
+			return unavailable;
 		}
 
 		const voucher = pickVoucherFromEarliestDay(vouchers);
-		if (!voucher) {
-			return {
-				success: false,
-				error: `No €${type} vouchers currently available.`,
-			};
+		if (!voucher || !isVoucherEligibleInDeployment(voucher, profile)) {
+			return unavailable;
 		}
 
 		const imageUrl = await ctx.storage.getUrl(voucher.imageStorageId);
@@ -215,6 +326,7 @@ export const refundFailedClaimDelivery = internalMutation({
 		type: v.union(v.literal("5"), v.literal("10"), v.literal("20")),
 	},
 	handler: async (ctx, { userId, voucherId, type }) => {
+		const { profile } = resolveRuntimeDeployment(process.env);
 		const user = await ctx.db.get(userId);
 		const voucher = await ctx.db.get(voucherId);
 		if (!user || !voucher) {
@@ -224,8 +336,14 @@ export const refundFailedClaimDelivery = internalMutation({
 		if (voucher.status !== "claimed" || voucher.claimerId !== userId) {
 			return { refunded: false };
 		}
+		if (
+			voucher.type !== type ||
+			!isVoucherEligibleInDeployment(voucher, profile)
+		) {
+			return { refunded: false };
+		}
 
-		const refundAmount = CLAIM_COSTS[type];
+		const refundAmount = profile.coins.claimCosts[voucher.type] ?? 0;
 
 		await applyCoinDelta(ctx, {
 			userId,
@@ -269,6 +387,7 @@ export const reportVoucher = internalMutation({
 		voucherId: v.id("vouchers"),
 	},
 	handler: async (ctx, { userId, voucherId }) => {
+		const { profile } = resolveRuntimeDeployment(process.env);
 		const user = await ctx.db.get(userId);
 		if (!user) throw new Error("User not found");
 
@@ -300,6 +419,9 @@ export const reportVoucher = internalMutation({
 		const voucher = await ctx.db.get(voucherId);
 
 		if (!voucher) throw new Error("Voucher not found");
+		if (!isVoucherEligibleInDeployment(voucher, profile)) {
+			throw new Error("Voucher does not belong to this deployment.");
+		}
 		if (voucher.claimerId !== user._id) {
 			throw new Error("You did not claim this voucher");
 		}
@@ -485,20 +607,43 @@ export const refundReportedVoucher = internalMutation({
 		voucherId: v.id("vouchers"),
 	},
 	handler: async (ctx, { userId, voucherId }) => {
+		const { profile } = resolveRuntimeDeployment(process.env);
 		const voucher = await ctx.db.get(voucherId);
 		if (!voucher) return { status: "not_found" };
 
 		const user = await ctx.db.get(userId);
 		if (!user) return { status: "not_found" };
+		if (voucher.claimerId !== userId) return { status: "not_found" };
+		if (!isVoucherInDeploymentCurrency(voucher, profile)) {
+			return { status: "invalid_currency" };
+		}
+		if (!isVoucherEligibleInDeployment(voucher, profile)) {
+			return { status: "invalid_offer" };
+		}
 
-		const refundAmount = CLAIM_COSTS[voucher.type];
+		const report = await findReporterReport(ctx, voucherId, userId);
+		if (!report) return { status: "not_reported" };
+		if (!isReportEligibleForSettlement(report, voucher)) {
+			return { status: "not_eligible" };
+		}
+		const settled = await existingReportSettlement(
+			ctx,
+			report,
+			userId,
+			voucherId,
+		);
+		if (settled) {
+			return { status: "already_settled", settlement: settled };
+		}
 
+		const refundAmount = profile.coins.claimCosts[voucher.type] ?? 0;
 		await applyCoinDelta(ctx, {
 			userId: user._id,
 			delta: refundAmount,
 			type: "refund",
 			voucherId,
 		});
+		await settleReport(ctx, report._id, "refunded");
 
 		return { status: "refunded", refundAmount };
 	},
@@ -510,6 +655,7 @@ export const requestReplacement = internalMutation({
 		originalVoucherId: v.id("vouchers"),
 	},
 	handler: async (ctx, { userId, originalVoucherId }) => {
+		const { profile } = resolveRuntimeDeployment(process.env);
 		const originalVoucher = await ctx.db.get(originalVoucherId);
 		if (!originalVoucher) {
 			return { status: "not_found" };
@@ -519,44 +665,69 @@ export const requestReplacement = internalMutation({
 		if (!user) {
 			return { status: "not_found" };
 		}
+		if (originalVoucher.claimerId !== userId) {
+			return { status: "not_found" };
+		}
+		if (!isVoucherInDeploymentCurrency(originalVoucher, profile)) {
+			return { status: "invalid_currency" };
+		}
+		if (!isVoucherEligibleInDeployment(originalVoucher, profile)) {
+			return { status: "invalid_offer" };
+		}
+
+		const report = await findReporterReport(ctx, originalVoucherId, userId);
+		if (!report) return { status: "not_reported" };
+		if (!isReportEligibleForSettlement(report, originalVoucher)) {
+			return { status: "not_eligible" };
+		}
+		const settled = await existingReportSettlement(
+			ctx,
+			report,
+			userId,
+			originalVoucherId,
+		);
+		if (settled) {
+			return { status: "already_settled", settlement: settled };
+		}
 
 		const now = Date.now();
-
-		const replacements = await ctx.db
-			.query("vouchers")
-			.withIndex("by_status_type", (q) =>
-				q.eq("status", "available").eq("type", originalVoucher.type),
-			)
-			.filter((q) =>
-				q.and(
-					q.gt(q.field("expiryDate"), now),
-					q.or(
-						q.eq(q.field("validFrom"), undefined),
-						q.lte(q.field("validFrom"), now),
-					),
-				),
-			)
-			.collect();
-		const replacement = pickVoucherFromEarliestDay(replacements);
-
-		if (!replacement) {
+		const refundOriginal = async () => {
 			await applyCoinDelta(ctx, {
 				userId,
-				delta: CLAIM_COSTS[originalVoucher.type],
+				delta: profile.coins.claimCosts[originalVoucher.type] ?? 0,
 				type: "refund",
 				voucherId: originalVoucherId,
 			});
+			await settleReport(ctx, report._id, "refunded");
+		};
+
+		const replacements = (
+			await ctx.db
+				.query("vouchers")
+				.withIndex("by_status_type", (q) =>
+					q.eq("status", "available").eq("type", originalVoucher.type),
+				)
+				.filter((q) =>
+					q.and(
+						q.gt(q.field("expiryDate"), now),
+						q.or(
+							q.eq(q.field("validFrom"), undefined),
+							q.lte(q.field("validFrom"), now),
+						),
+					),
+				)
+				.collect()
+		).filter((voucher) => isVoucherEligibleInDeployment(voucher, profile));
+		const replacement = pickVoucherFromEarliestDay(replacements);
+
+		if (!replacement) {
+			await refundOriginal();
 			return { status: "refunded" };
 		}
 
 		const imageUrl = await ctx.storage.getUrl(replacement.imageStorageId);
 		if (!imageUrl) {
-			await applyCoinDelta(ctx, {
-				userId,
-				delta: CLAIM_COSTS[originalVoucher.type],
-				type: "refund",
-				voucherId: originalVoucherId,
-			});
+			await refundOriginal();
 			return {
 				status: "refunded",
 				message: "Replacement found but image missing. Coins refunded.",
@@ -573,15 +744,7 @@ export const requestReplacement = internalMutation({
 			claimCount: (user.claimCount || 0) + 1,
 		});
 
-		const report = await ctx.db
-			.query("reports")
-			.withIndex("by_voucher", (q) => q.eq("voucherId", originalVoucherId))
-			.first();
-		if (report) {
-			await ctx.db.patch(report._id, {
-				replacementVoucherId: replacement._id,
-			});
-		}
+		await settleReport(ctx, report._id, "replaced", replacement._id);
 
 		await applyCoinDelta(ctx, {
 			userId: user._id,
@@ -605,12 +768,15 @@ export const requestReplacement = internalMutation({
 export const expireOldVouchers = internalMutation({
 	args: {},
 	handler: async (ctx) => {
+		const { profile } = resolveRuntimeDeployment(process.env);
 		const now = Date.now();
 
-		const availableVouchers = await ctx.db
-			.query("vouchers")
-			.withIndex("by_status_created", (q) => q.eq("status", "available"))
-			.collect();
+		const availableVouchers = (
+			await ctx.db
+				.query("vouchers")
+				.withIndex("by_status_created", (q) => q.eq("status", "available"))
+				.collect()
+		).filter((voucher) => isVoucherEligibleInDeployment(voucher, profile));
 
 		let expiredCount = 0;
 		for (const voucher of availableVouchers) {
@@ -630,10 +796,13 @@ export const expireOldVouchers = internalMutation({
 });
 
 async function countAvailableVouchersByType(ctx: QueryCtx) {
-	const availableVouchers = await ctx.db
-		.query("vouchers")
-		.withIndex("by_status_type", (q) => q.eq("status", "available"))
-		.collect();
+	const { profile } = resolveRuntimeDeployment(process.env);
+	const availableVouchers = (
+		await ctx.db
+			.query("vouchers")
+			.withIndex("by_status_type", (q) => q.eq("status", "available"))
+			.collect()
+	).filter((voucher) => isVoucherEligibleInDeployment(voucher, profile));
 
 	const counts: Record<string, number> = { "5": 0, "10": 0, "20": 0 };
 	for (const v of availableVouchers) {
@@ -656,6 +825,7 @@ export const getVoucherAvailability = userQuery({
 export const getMyAvailableUploads = userQuery({
 	args: {},
 	handler: async (ctx, { userId }) => {
+		const { profile } = resolveRuntimeDeployment(process.env);
 		const vouchers = await ctx.db
 			.query("vouchers")
 			.withIndex("by_uploader_created", (q) => q.eq("uploaderId", userId))
@@ -663,7 +833,9 @@ export const getMyAvailableUploads = userQuery({
 			.collect();
 
 		const filtered = vouchers.filter(
-			(v) => v.status === "available" || v.status === "invalidated",
+			(v) =>
+				(v.status === "available" || v.status === "invalidated") &&
+				isVoucherEligibleInDeployment(v, profile),
 		);
 
 		return await Promise.all(
@@ -686,8 +858,11 @@ export const invalidateMyUpload = userMutation({
 		voucherId: v.id("vouchers"),
 	},
 	handler: async (ctx, { userId, voucherId }) => {
+		const { profile } = resolveRuntimeDeployment(process.env);
 		const voucher = await ctx.db.get(voucherId);
 		if (!voucher) throw new Error("Voucher not found");
+		if (!isVoucherEligibleInDeployment(voucher, profile))
+			throw new Error("Voucher does not belong to this deployment.");
 		if (voucher.uploaderId !== userId)
 			throw new Error("You can only invalidate your own vouchers");
 		if (voucher.status !== "available")
@@ -710,6 +885,7 @@ export const invalidateMyUpload = userMutation({
 export const getMyClaimedVouchers = userQuery({
 	args: {},
 	handler: async (ctx, { userId }) => {
+		const { profile } = resolveRuntimeDeployment(process.env);
 		const now = Date.now();
 
 		const vouchers = await ctx.db
@@ -719,7 +895,10 @@ export const getMyClaimedVouchers = userQuery({
 			.collect();
 
 		const active = vouchers.filter(
-			(v) => v.status === "claimed" && v.expiryDate > now,
+			(v) =>
+				v.status === "claimed" &&
+				v.expiryDate > now &&
+				isVoucherEligibleInDeployment(v, profile),
 		);
 
 		return await Promise.all(
@@ -743,30 +922,30 @@ export const returnClaimedVoucher = userMutation({
 		voucherId: v.id("vouchers"),
 	},
 	handler: async (ctx, { userId, voucherId }) => {
+		const { profile } = resolveRuntimeDeployment(process.env);
 		const voucher = await ctx.db.get(voucherId);
 		if (!voucher) throw new Error("Voucher not found");
+		if (!isVoucherEligibleInDeployment(voucher, profile))
+			throw new Error("Voucher does not belong to this deployment.");
 		if (voucher.claimerId !== userId)
 			throw new Error("You did not claim this voucher");
 		if (voucher.status !== "claimed")
 			throw new Error("This voucher is not currently claimed");
 
-		// 9pm rule: can't return a voucher that expires today after 9pm Irish time
-		const irishHour = Number(
-			new Intl.DateTimeFormat("en-IE", {
-				timeZone: "Europe/Dublin",
-				hour: "numeric",
-				hour12: false,
-			}).format(new Date()),
-		);
+		// Same-day cutoff rule: can't return a voucher that expires today after 9pm regional time
+		const regionalHour = getRegionalHour(profile);
 		const expiryDay = dayjs(voucher.expiryDate).startOf("day");
 		const today = dayjs().startOf("day");
-		if (expiryDay.isSame(today) && irishHour >= 21) {
+		if (
+			expiryDay.isSame(today) &&
+			regionalHour >= profile.time.sameDayCutoffHour
+		) {
 			throw new Error(
 				"This voucher expires today and it's after 9 PM. It can no longer be returned.",
 			);
 		}
 
-		const refundAmount = CLAIM_COSTS[voucher.type] ?? 0;
+		const refundAmount = profile.coins.claimCosts[voucher.type] ?? 0;
 
 		await ctx.db.patch(voucherId, {
 			status: "available",
@@ -804,8 +983,11 @@ export const confirmUploaderUsedVoucher = internalMutation({
 		amount: v.number(),
 	},
 	handler: async (ctx, { uploaderId, voucherId, amount }) => {
+		const { profile } = resolveRuntimeDeployment(process.env);
 		const uploader = await ctx.db.get(uploaderId);
 		if (!uploader) return;
+		const voucher = await ctx.db.get(voucherId);
+		if (!voucher || !isVoucherEligibleInDeployment(voucher, profile)) return;
 
 		await applyCoinDelta(ctx, {
 			userId: uploaderId,
@@ -848,6 +1030,9 @@ export const recordUploaderDenied = internalMutation({
 		voucherId: v.id("vouchers"),
 	},
 	handler: async (ctx, { uploaderId, voucherId }) => {
+		const { profile } = resolveRuntimeDeployment(process.env);
+		const voucher = await ctx.db.get(voucherId);
+		if (!voucher || !isVoucherEligibleInDeployment(voucher, profile)) return;
 		await ctx.db.patch(voucherId, { status: "uploader_denied" });
 
 		const reports = await ctx.db

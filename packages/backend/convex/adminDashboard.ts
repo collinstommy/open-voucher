@@ -1,4 +1,6 @@
 import { v } from "convex/values";
+import { resolveRuntimeDeployment } from "../src/lib/deploymentConfig";
+import { isVoucherEligibleInDeployment } from "../src/lib/voucherCurrency";
 import { runCleanup } from "../src/lib/voucherImageCleanup";
 import { adminMutation, adminQuery } from "./adminGuards";
 import { internalQuery } from "./_generated/server";
@@ -15,6 +17,7 @@ const WEEKLY_WINDOW_MS = 12 * 7 * DAY_MS;
 export const getVoucherInventory = adminQuery({
 	args: {},
 	handler: async (ctx) => {
+		const { profile } = resolveRuntimeDeployment(process.env);
 		const now = Date.now();
 		const shelves = await Promise.all([
 			ctx.db
@@ -39,10 +42,13 @@ export const getVoucherInventory = adminQuery({
 
 		// status "available" alone isn't claimability: a voucher whose
 		// validFrom is in the future is still locked.
+		const eligible = (voucher: (typeof shelves)[number][number]) =>
+			isVoucherEligibleInDeployment(voucher, profile) &&
+			(!voucher.validFrom || voucher.validFrom <= now);
 		const vouchersByType = {
-			"5": shelves[0].filter((v) => !v.validFrom || v.validFrom <= now).length,
-			"10": shelves[1].filter((v) => !v.validFrom || v.validFrom <= now).length,
-			"20": shelves[2].filter((v) => !v.validFrom || v.validFrom <= now).length,
+			"5": shelves[0].filter(eligible).length,
+			"10": shelves[1].filter(eligible).length,
+			"20": shelves[2].filter(eligible).length,
 		};
 
 		return { vouchersByType };
@@ -77,6 +83,7 @@ export const getLifetimeStats = adminQuery({
 export const getExpiringVouchers = internalQuery({
 	args: {},
 	handler: async (ctx) => {
+		const { profile } = resolveRuntimeDeployment(process.env);
 		const now = new Date();
 		const nowTimestamp = now.getTime();
 		const startOfToday = new Date(
@@ -98,7 +105,8 @@ export const getExpiringVouchers = internalQuery({
 					v.expiryDate >= startOfToday &&
 					v.expiryDate < endOfTomorrow &&
 					v.status === "available" &&
-					(!v.validFrom || v.validFrom <= nowTimestamp),
+					(!v.validFrom || v.validFrom <= nowTimestamp) &&
+					isVoucherEligibleInDeployment(v, profile),
 			)
 			.map((v) => ({
 				id: v._id,

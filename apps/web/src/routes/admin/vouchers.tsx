@@ -7,7 +7,7 @@ import { useAdminAuth } from "@/hooks/useAdminAuth";
 import { formatDate, formatDateTime } from "@/lib/utils";
 
 type DunnesDetails = {
-	outcome: "not-configured" | "no-barcode" | "checked" | "error";
+	outcome: "disabled" | "not-configured" | "no-barcode" | "checked" | "error";
 	label: string;
 	response: unknown;
 };

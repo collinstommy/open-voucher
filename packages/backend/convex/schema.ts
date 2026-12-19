@@ -109,6 +109,10 @@ export default defineSchema({
 		uploaderId: v.id("users"),
 		reason: v.string(),
 		replacementVoucherId: v.optional(v.id("vouchers")),
+		settlement: v.optional(
+			v.union(v.literal("refunded"), v.literal("replaced")),
+		),
+		settledAt: v.optional(v.number()),
 		createdAt: v.number(),
 		outcome: v.optional(reportOutcome),
 		resolvedAt: v.optional(v.number()),
