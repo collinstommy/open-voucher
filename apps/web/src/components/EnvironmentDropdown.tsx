@@ -6,41 +6,15 @@ import {
 	DropdownMenuRadioItem,
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+	type Deployment,
+	getDeployment,
+	isDeploymentLocked,
+} from "@/lib/deployment";
 import { ChevronDownIcon } from "lucide-react";
 
-export type Deployment = "dev" | "prod";
-
-const DEV_HOSTNAME = "dev.openvouchers.org";
-
-/** Dev Cloudflare Worker build — always uses dev Convex; no env switcher. */
-export function isDeploymentLocked(): boolean {
-	if (import.meta.env.VITE_DEPLOYMENT === "dev") {
-		return true;
-	}
-	if (
-		typeof window !== "undefined" &&
-		window.location.hostname === DEV_HOSTNAME
-	) {
-		return true;
-	}
-	return false;
-}
-
-export function getDeployment(): Deployment {
-	if (import.meta.env.VITE_DEPLOYMENT === "dev") {
-		return "dev";
-	}
-	if (typeof window === "undefined") {
-		return "prod";
-	}
-	if (window.location.hostname === DEV_HOSTNAME) {
-		return "dev";
-	}
-	return (
-		(localStorage.getItem("convex-deployment") as Deployment) ||
-		(window.location.hostname === "localhost" ? "dev" : "prod")
-	);
-}
+export type { Deployment };
+export { getDeployment, isDeploymentLocked };
 
 export function EnvironmentDropdown() {
 	const deployment = getDeployment();

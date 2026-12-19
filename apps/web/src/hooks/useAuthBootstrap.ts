@@ -2,14 +2,15 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { fetchJwt } from "@/auth/jwtStorage";
 import { useJwtAuth } from "@/auth/JwtAuthProvider";
-import { getDeployment } from "@/components/EnvironmentDropdown";
+import { getActiveDeploymentTarget } from "@/lib/deployment";
 
 export function useAuthBootstrap() {
 	const { jwt, setJwt } = useJwtAuth();
+	const target = getActiveDeploymentTarget();
 
 	const bootstrap = useQuery({
-		queryKey: ["auth", "bootstrap", getDeployment()] as const,
-		queryFn: fetchJwt,
+		queryKey: ["auth", "bootstrap", target.region, target.environment] as const,
+		queryFn: () => fetchJwt(target),
 		enabled: !jwt,
 		retry: false,
 		staleTime: Infinity,

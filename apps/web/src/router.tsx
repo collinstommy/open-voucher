@@ -5,18 +5,12 @@ import { ConvexQueryClient } from "@convex-dev/react-query";
 import { ConvexReactClient } from "convex/react";
 import { routeTree } from "./routeTree.gen";
 import Loader from "./components/loader";
-import { getDeployment } from "@/components/EnvironmentDropdown";
-import { CONVEX_URLS } from "@/lib/convexConfig";
+import { getConvexUrl } from "@/lib/deployment";
 import { JwtAuthProvider } from "@/auth/JwtAuthProvider";
 import "./index.css";
 
 export function getRouter() {
-	const deployment = getDeployment();
-	const CONVEX_URL =
-		CONVEX_URLS[deployment] || (import.meta as any).env.VITE_CONVEX_URL!;
-	if (!CONVEX_URL) {
-		console.error("missing convex URL");
-	}
+	const CONVEX_URL = getConvexUrl();
 	const convex = new ConvexReactClient(CONVEX_URL, {
 		unsavedChangesWarning: false,
 	});
@@ -41,9 +35,7 @@ export function getRouter() {
 			defaultNotFoundComponent: () => <div>Not Found</div>,
 			context: { queryClient, convexClient: convex, convexQueryClient },
 			Wrap: ({ children }) => (
-				<JwtAuthProvider client={convex}>
-					{children}
-				</JwtAuthProvider>
+				<JwtAuthProvider client={convex}>{children}</JwtAuthProvider>
 			),
 		}),
 		queryClient,

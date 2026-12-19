@@ -1,8 +1,9 @@
 import { httpRouter } from "convex/server";
 import { httpAction, type ActionCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
-import { verifyTelegramInitData } from "../src/lib/telegramAuth";
+import { resolveRuntimeDeployment } from "../src/lib/deploymentConfig";
 import { issueJwt } from "../src/lib/jwt";
+import { authenticateTelegramMiniApp } from "../src/lib/telegramMiniAppAuth";
 
 const http = httpRouter();
 
@@ -30,7 +31,8 @@ async function handleDevAuth(
 	ctx: ActionCtx,
 	corsHeaders: Record<string, string>,
 ) {
-	if (process.env.ENVIRONMENT !== "development") {
+	const deployment = resolveRuntimeDeployment(process.env);
+	if (deployment.environment !== "development") {
 		return new Response(
 			JSON.stringify({ error: "Dev auth is only available in development" }),
 			{ status: 403, headers: corsHeaders },
@@ -67,35 +69,28 @@ http.route({
 		try {
 			const { initData } = (await request.json()) as { initData?: string };
 			if (!initData) {
-				return new Response(
-					JSON.stringify({ error: "Missing initData" }),
-					{ status: 400, headers: corsHeaders },
-				);
+				return new Response(JSON.stringify({ error: "Missing initData" }), {
+					status: 400,
+					headers: corsHeaders,
+				});
 			}
 
-			const botToken = process.env.TELEGRAM_BOT_TOKEN;
-			if (!botToken) {
-				return new Response(
-					JSON.stringify({ error: "Server configuration error" }),
-					{ status: 500, headers: corsHeaders },
-				);
+			const deployment = resolveRuntimeDeployment(process.env);
+			const authResult = await authenticateTelegramMiniApp({
+				initData,
+				botToken: process.env.TELEGRAM_BOT_TOKEN,
+				deployment,
+			});
+			if (!authResult.success) {
+				return new Response(JSON.stringify({ error: authResult.error }), {
+					status: authResult.status,
+					headers: corsHeaders,
+				});
 			}
 
-			const verifyResult = await verifyTelegramInitData(initData, botToken);
-			if (!verifyResult.success) {
-				return new Response(
-					JSON.stringify({ error: verifyResult.error }),
-					{ status: verifyResult.status, headers: corsHeaders },
-				);
-			}
-
-			const telegramUser = verifyResult.user;
-			const telegramChatId = String(telegramUser.id);
-
-			const user = await ctx.runMutation(
-				internal.auth.getUserForTelegramAuth,
-				{ telegramChatId },
-			);
+			const user = await ctx.runMutation(internal.auth.getUserForTelegramAuth, {
+				telegramChatId: authResult.telegramChatId,
+			});
 
 			if (!user) {
 				return new Response(

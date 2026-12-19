@@ -1,21 +1,22 @@
 import { api } from "@open-voucher/backend/convex/_generated/api";
 import { useConvex } from "convex/react";
 import { useCallback, useEffect, useState } from "react";
-import { getDeployment } from "@/components/EnvironmentDropdown";
-
-function getTokenKey(): string {
-	return `admin-token-${getDeployment()}`;
-}
+import { getActiveDeploymentTarget } from "@/lib/deployment";
+import {
+	clearStoredAdminToken,
+	readStoredAdminToken,
+	writeStoredAdminToken,
+} from "@open-voucher/backend/src/lib/authSession";
 
 export function useAdminAuth() {
 	const convex = useConvex();
 	const [token, setToken] = useState<string | null>(null);
 	const [isValid, setIsValid] = useState(false);
 	const [isLoading, setIsLoading] = useState(true);
+	const target = getActiveDeploymentTarget();
 
 	useEffect(() => {
-		const tokenKey = getTokenKey();
-		const storedToken = localStorage.getItem(tokenKey);
+		const storedToken = readStoredAdminToken(localStorage, target);
 		if (!storedToken) {
 			setIsLoading(false);
 			return;
@@ -28,21 +29,25 @@ export function useAdminAuth() {
 					setToken(storedToken);
 					setIsValid(true);
 				} else {
-					localStorage.removeItem(tokenKey);
+					clearStoredAdminToken(localStorage, target);
 				}
 			})
 			.catch(() => {
-				localStorage.removeItem(tokenKey);
+				clearStoredAdminToken(localStorage, target);
 			})
 			.finally(() => {
 				setIsLoading(false);
 			});
-	}, [convex]);
+	}, [convex, target.region, target.environment]);
 
 	const login = useCallback(
 		async (password: string) => {
 			const result = await convex.mutation(api.admin.login, { password });
-			localStorage.setItem(getTokenKey(), result.token);
+			writeStoredAdminToken(
+				localStorage,
+				getActiveDeploymentTarget(),
+				result.token,
+			);
 			setToken(result.token);
 			setIsValid(true);
 			return result;
@@ -54,7 +59,7 @@ export function useAdminAuth() {
 		if (token) {
 			await convex.mutation(api.admin.logout, { token });
 		}
-		localStorage.removeItem(getTokenKey());
+		clearStoredAdminToken(localStorage, getActiveDeploymentTarget());
 		setToken(null);
 		setIsValid(false);
 	}, [convex, token]);
