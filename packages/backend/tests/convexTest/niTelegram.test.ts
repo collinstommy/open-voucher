@@ -1,4 +1,4 @@
-import { convexTest } from "convex-test";
+import { convexTest } from "./fixtures/convexTest";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { internal } from "../../convex/_generated/api";
 import schema from "../../convex/schema";

@@ -5,7 +5,7 @@
  * retention periods (90 days before marking, 30 days grace before deleting).
  */
 
-import { convexTest } from "convex-test";
+import { convexTest } from "./fixtures/convexTest";
 import { describe, expect, test } from "vitest";
 import schema from "../../convex/schema";
 import {

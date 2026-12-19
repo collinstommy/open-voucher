@@ -1,4 +1,4 @@
-import { convexTest } from "convex-test";
+import { convexTest } from "./fixtures/convexTest";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { api, internal } from "../../convex/_generated/api";
 import schema from "../../convex/schema";
@@ -825,5 +825,189 @@ describe("NI business rules", () => {
 			const claimer = await ctx.db.get(claimerId);
 			expect(claimer?.coins).toBe(10);
 		});
+	});
+
+	test("NI claim then return refunds once and rejects a repeated return", async () => {
+		stubRegionalEnv("ni");
+		vi.useFakeTimers({ now: new Date("2026-06-15T12:00:00.000Z") });
+		const t = convexTest(schema, modules);
+		const uploaderId = await createUser(t, {
+			telegramChatId: "ni-claim-return-uploader",
+			coins: 0,
+		});
+		const claimerId = await createUser(t, {
+			telegramChatId: "ni-claim-return-claimer",
+			coins: 10,
+		});
+		const voucherId = await createVoucher(t, {
+			type: "10",
+			currency: "GBP",
+			spend: 50,
+			uploaderId,
+			status: "available",
+		});
+
+		const claim = await t.mutation(internal.vouchers.requestVoucher, {
+			userId: claimerId,
+			type: "10",
+		});
+		if (!claim.success) throw new Error("Expected NI claim to succeed");
+		expect(claim).toMatchObject({
+			success: true,
+			voucherId,
+			remainingCoins: 0,
+		});
+
+		const identity = {
+			subject: claimerId,
+			region: "ni",
+			environment: "development",
+		} as const;
+		const returned = await t
+			.withIdentity(identity)
+			.mutation(api.vouchers.returnClaimedVoucher, { voucherId });
+		expect(returned).toEqual({ success: true, refundAmount: 10 });
+
+		await expect(
+			t
+				.withIdentity(identity)
+				.mutation(api.vouchers.returnClaimedVoucher, { voucherId }),
+		).rejects.toThrow(/You did not claim this voucher/);
+
+		await t.run(async (ctx) => {
+			const voucher = await ctx.db.get(voucherId);
+			expect(voucher?.status).toBe("available");
+			expect(voucher?.claimerId).toBeUndefined();
+			expect(voucher?.claimedAt).toBeUndefined();
+			const claimer = await ctx.db.get(claimerId);
+			expect(claimer?.coins).toBe(10);
+			expect(claimer?.claimCount).toBe(0);
+			const transactions = await ctx.db
+				.query("transactions")
+				.withIndex("by_user", (q) => q.eq("userId", claimerId))
+				.collect();
+			expect(
+				transactions.map((tx) => ({ type: tx.type, amount: tx.amount })),
+			).toEqual([
+				{ type: "claim_spend", amount: -10 },
+				{ type: "claim_returned", amount: 10 },
+			]);
+		});
+	});
+
+	test("NI claim, return, report, refund and replacement reject EUR vouchers without writes", async () => {
+		stubRegionalEnv("ni");
+		const fetchMock = vi.fn(async () => {
+			throw new Error("Unexpected external request");
+		});
+		vi.stubGlobal("fetch", fetchMock);
+		const t = convexTest(schema, modules);
+		const uploaderId = await createUser(t, {
+			telegramChatId: "ni-wrong-currency-uploader",
+			coins: 0,
+		});
+		const claimerId = await createUser(t, {
+			telegramChatId: "ni-wrong-currency-claimer",
+			coins: 20,
+		});
+		const eurVoucherId = await createVoucher(t, {
+			type: "10",
+			currency: "EUR",
+			spend: 50,
+			uploaderId,
+			status: "claimed",
+			claimerId,
+			claimedAt: Date.now(),
+		});
+		const identity = {
+			subject: claimerId,
+			region: "ni",
+			environment: "development",
+		} as const;
+
+		await expect(
+			t
+				.withIdentity(identity)
+				.mutation(api.vouchers.returnClaimedVoucher, {
+					voucherId: eurVoucherId,
+				}),
+		).rejects.toThrow(/does not belong to this deployment/);
+		await expect(
+			t.mutation(internal.vouchers.reportVoucher, {
+				userId: claimerId,
+				voucherId: eurVoucherId,
+			}),
+		).rejects.toThrow(/does not belong to this deployment/);
+		expect(
+			await t.mutation(internal.vouchers.refundReportedVoucher, {
+				userId: claimerId,
+				voucherId: eurVoucherId,
+			}),
+		).toEqual({ status: "invalid_currency" });
+		expect(
+			await t.mutation(internal.vouchers.requestReplacement, {
+				userId: claimerId,
+				originalVoucherId: eurVoucherId,
+			}),
+		).toEqual({ status: "invalid_currency" });
+
+		await t.run(async (ctx) => {
+			const voucher = await ctx.db.get(eurVoucherId);
+			expect(voucher).toMatchObject({
+				status: "claimed",
+				claimerId,
+				currency: "EUR",
+			});
+			const claimer = await ctx.db.get(claimerId);
+			expect(claimer?.coins).toBe(20);
+			const transactions = await ctx.db.query("transactions").collect();
+			expect(transactions).toEqual([]);
+			const reports = await ctx.db.query("reports").collect();
+			expect(reports).toEqual([]);
+		});
+		expect(fetchMock).not.toHaveBeenCalled();
+	});
+
+	test("unknown regional profiles reject writes before changing stock, coins or sends", async () => {
+		stubRegionalEnv("ni");
+		vi.stubEnv("REGION", "gb");
+		const fetchMock = vi.fn(async () => {
+			throw new Error("Unexpected external request");
+		});
+		vi.stubGlobal("fetch", fetchMock);
+		const t = convexTest(schema, modules);
+		const uploaderId = await createUser(t, {
+			telegramChatId: "unknown-region-uploader",
+			coins: 0,
+		});
+		const claimerId = await createUser(t, {
+			telegramChatId: "unknown-region-claimer",
+			coins: 20,
+		});
+		const voucherId = await createVoucher(t, {
+			type: "10",
+			currency: "EUR",
+			spend: 50,
+			uploaderId,
+			status: "available",
+		});
+
+		await expect(
+			t.mutation(internal.vouchers.requestVoucher, {
+				userId: claimerId,
+				type: "10",
+			}),
+		).rejects.toThrow(/Unknown region "gb"/);
+
+		await t.run(async (ctx) => {
+			const voucher = await ctx.db.get(voucherId);
+			expect(voucher?.status).toBe("available");
+			expect(voucher?.claimerId).toBeUndefined();
+			const claimer = await ctx.db.get(claimerId);
+			expect(claimer?.coins).toBe(20);
+			const transactions = await ctx.db.query("transactions").collect();
+			expect(transactions).toEqual([]);
+		});
+		expect(fetchMock).not.toHaveBeenCalled();
 	});
 });

@@ -2,7 +2,7 @@
  * End-to-end tests for unknown-message classification.
  * Verifies that known commands do not trigger the Gemini-based classifier.
  */
-import { convexTest } from "convex-test";
+import { convexTest } from "./fixtures/convexTest";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { internal } from "../../convex/_generated/api";
 import schema from "../../convex/schema";

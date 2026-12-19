@@ -2,7 +2,7 @@
  * Report and Ban Flow Tests
  */
 
-import { convexTest } from "convex-test";
+import { convexTest } from "./fixtures/convexTest";
 import dayjs from "dayjs";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { api, internal } from "../../convex/_generated/api";

@@ -1,4 +1,4 @@
-import { convexTest } from "convex-test";
+import { convexTest } from "./fixtures/convexTest";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { internal } from "../../convex/_generated/api";
 import schema from "../../convex/schema";
@@ -496,6 +496,59 @@ describe("NI voucher OCR validation", () => {
 			failureReason: "DUPLICATE_BARCODE",
 			extractedBarcode: "1234567890123",
 		});
+	});
+
+	test("same Telegram ID, face value and barcode stay isolated across IE and NI", async () => {
+		useFixedClock("2025-10-08T12:00:00.000Z");
+		const sharedChatId = "1234567";
+		const sharedBarcode = "2707338326999";
+
+		vi.stubEnv("REGION", "ie");
+		const ie = convexTest(schema, modules);
+		const ieUser = await createUser(ie, {
+			telegramChatId: sharedChatId,
+			coins: 0,
+		});
+		await uploadOcrVoucher(
+			ie,
+			ieUser,
+			ieVoucher({ barcode: sharedBarcode }),
+		);
+		const ieState = await getVoucherState(ie, ieUser);
+		expect(ieState.vouchers).toHaveLength(1);
+		expect(ieState.vouchers[0]).toMatchObject({
+			type: "10",
+			spend: 50,
+			currency: "EUR",
+			barcodeNumber: sharedBarcode,
+		});
+		expect(ieState.user?.coins).toBe(10);
+		expect(ieState.transactions).toHaveLength(1);
+
+		vi.stubEnv("REGION", "ni");
+		sentMessages = [];
+		geminiRequests = [];
+		const ni = convexTest(schema, modules);
+		const niUser = await createUser(ni, {
+			telegramChatId: sharedChatId,
+			coins: 0,
+		});
+		await uploadOcrVoucher(
+			ni,
+			niUser,
+			niVoucher({ barcode: sharedBarcode }),
+		);
+		const niState = await getVoucherState(ni, niUser);
+		expect(niState.vouchers).toHaveLength(1);
+		expect(niState.vouchers[0]).toMatchObject({
+			type: "10",
+			spend: 50,
+			currency: "GBP",
+			barcodeNumber: sharedBarcode,
+		});
+		expect(niState.user?.coins).toBe(10);
+		expect(niState.transactions).toHaveLength(1);
+		expect(niState.failedUploads).toHaveLength(0);
 	});
 
 	test("all OCR entry points include observed fields and regional prompts", async () => {

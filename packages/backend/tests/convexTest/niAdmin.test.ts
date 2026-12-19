@@ -1,4 +1,4 @@
-import { convexTest } from "convex-test";
+import { convexTest } from "./fixtures/convexTest";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { api, internal } from "../../convex/_generated/api";
 import schema from "../../convex/schema";
@@ -402,6 +402,73 @@ describe("admin signup bonus control", () => {
 			overrideValue: null,
 			effectiveValue: 10,
 			source: "default",
+		});
+	});
+
+	test("cross-deployment and expired admin sessions cannot mutate users or settings", async () => {
+		stubEnv("ie");
+		const ie = convexTest(schema, modules);
+		const ieLogin = await adminLogin(ie);
+
+		stubEnv("ni");
+		const t = convexTest(schema, modules);
+		const userId = await createUser(t, {
+			telegramChatId: "stale-admin-target",
+			coins: 25,
+		});
+		await t.mutation(internal.settings.setSetting, {
+			key: "signup-bonus",
+			value: "25",
+		});
+
+		await expect(
+			t.mutation(api.adminUsers.banUser, {
+				token: ieLogin.token,
+				userId,
+			}),
+		).rejects.toThrow(/Invalid session token/);
+		await expect(
+			t.mutation(api.adminUsers.deductUserCoins, {
+				token: ieLogin.token,
+				userId,
+				amount: 5,
+				deductionType: "admin_manual_deduction",
+			}),
+		).rejects.toThrow(/Invalid session token/);
+
+		const login = await adminLogin(t);
+		await t.run(async (ctx) => {
+			const session = await ctx.db
+				.query("adminSessions")
+				.withIndex("by_token", (q) => q.eq("token", login.token))
+				.first();
+			if (!session) throw new Error("Admin session missing");
+			await ctx.db.patch(session._id, { expiresAt: Date.now() - 1000 });
+		});
+
+		await expect(
+			t.mutation(api.adminUsers.banUser, {
+				token: login.token,
+				userId,
+			}),
+		).rejects.toThrow(/Session expired/);
+		await expect(
+			t.mutation(api.settings.setSignupBonus, {
+				token: login.token,
+				value: 0,
+			}),
+		).rejects.toThrow(/Session expired/);
+
+		await t.run(async (ctx) => {
+			const user = await ctx.db.get(userId);
+			expect(user).toMatchObject({ coins: 25, isBanned: false });
+			const transactions = await ctx.db.query("transactions").collect();
+			expect(transactions).toEqual([]);
+			const bonus = await ctx.db
+				.query("settings")
+				.withIndex("by_key", (q) => q.eq("key", "signup-bonus"))
+				.first();
+			expect(bonus?.value).toBe("25");
 		});
 	});
 });
