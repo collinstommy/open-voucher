@@ -24,6 +24,7 @@ export const MINI_APP_SCREEN_SEGMENTS = {
 
 export type MiniAppScreen = keyof typeof MINI_APP_SCREEN_SEGMENTS;
 export type MiniAppBasePath = "/app" | "/ni/app";
+export type AdminBasePath = "/admin" | "/ni/admin";
 export type MiniAppScreenPath =
 	(typeof MINI_APP_SCREEN_SEGMENTS)[MiniAppScreen];
 export type MiniAppHref = `${MiniAppBasePath}${MiniAppScreenPath}`;
@@ -45,7 +46,52 @@ export function buildMiniAppHref(
 	return `${getMiniAppBasePath(region)}${MINI_APP_SCREEN_SEGMENTS[screen]}`;
 }
 
-export function normalizeWebPathname(pathname: string | null | undefined): string {
+export function getAdminBasePath(region: Region): AdminBasePath {
+	return region === "ni" ? "/ni/admin" : "/admin";
+}
+
+export type AdminPathResolution = {
+	readonly kind: "admin";
+	readonly pathname: string;
+	readonly region: Region;
+	readonly basePath: AdminBasePath;
+	readonly restPath: string;
+};
+
+export function resolveAdminPath(
+	pathname: string | null | undefined,
+): AdminPathResolution | null {
+	const normalized = normalizeWebPathname(pathname);
+	const roots: ReadonlyArray<{
+		readonly region: Region;
+		readonly basePath: AdminBasePath;
+	}> = [
+		{ region: "ni", basePath: "/ni/admin" },
+		{ region: "ie", basePath: "/admin" },
+	];
+	for (const root of roots) {
+		if (
+			normalized === root.basePath ||
+			normalized.startsWith(`${root.basePath}/`)
+		) {
+			return {
+				kind: "admin",
+				pathname: normalized,
+				region: root.region,
+				basePath: root.basePath,
+				restPath:
+					normalized === root.basePath
+						? ""
+						: normalized.slice(root.basePath.length),
+			};
+		}
+	}
+	return null;
+}
+
+export function normalizeWebPathname(
+	pathname: string | null | undefined,
+): string {
 	const raw = (pathname ?? "/").split(/[?#]/, 1)[0] || "/";
 	const withLeadingSlash = raw.startsWith("/") ? raw : `/${raw}`;
 	const collapsed = withLeadingSlash.replace(/\/{2,}/g, "/");
@@ -64,7 +110,11 @@ export type MiniAppPathResolution =
 			readonly screenPath: MiniAppScreenPath;
 	  }
 	| { readonly kind: "not-mini-app"; readonly pathname: string }
-	| { readonly kind: "unknown"; readonly pathname: string; readonly reason: string };
+	| {
+			readonly kind: "unknown";
+			readonly pathname: string;
+			readonly reason: string;
+	  };
 
 const MINI_APP_ROOTS: ReadonlyArray<{
 	readonly region: Region;
@@ -88,7 +138,9 @@ export function resolveMiniAppPath(
 		}
 
 		const remainder =
-			normalized === root.basePath ? "" : normalized.slice(root.basePath.length);
+			normalized === root.basePath
+				? ""
+				: normalized.slice(root.basePath.length);
 		const match = SCREEN_ENTRIES.find(([, segment]) => segment === remainder);
 		const profile = REGIONAL_PROFILES[root.region];
 		if (!match) {
@@ -110,11 +162,15 @@ export function resolveMiniAppPath(
 		};
 	}
 
-	if (normalized === "/ni" || normalized.startsWith("/ni/")) {
+	if (
+		normalized === "/ni" ||
+		(normalized.startsWith("/ni/") && resolveAdminPath(normalized) === null)
+	) {
 		return {
 			kind: "unknown",
 			pathname: normalized,
-			reason: 'Unknown Northern Ireland target. Use "/ni/app" for the Northern Ireland Mini App.',
+			reason:
+				'Unknown Northern Ireland target. Use "/ni/app" for the Northern Ireland Mini App.',
 		};
 	}
 
@@ -127,8 +183,7 @@ function isKnownSitePath(pathname: string): boolean {
 		pathname === "/telegram" ||
 		pathname === REGIONAL_PROFILES.ni.routes.telegram ||
 		pathname === "/updates" ||
-		pathname === "/admin" ||
-		pathname.startsWith("/admin/")
+		resolveAdminPath(pathname) !== null
 	);
 }
 
@@ -180,7 +235,13 @@ export function resolveWebRoute(input: {
 		};
 	}
 
-	const region: Region = miniApp.kind === "mini-app" ? miniApp.region : "ie";
+	const adminPath = resolveAdminPath(pathname);
+	const region: Region =
+		miniApp.kind === "mini-app"
+			? miniApp.region
+			: adminPath !== null
+				? adminPath.region
+				: "ie";
 	try {
 		const deployment = resolveDeployment({
 			region,

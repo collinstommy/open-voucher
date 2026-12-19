@@ -17,6 +17,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppIndexRouteImport } from './routes/app/index'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as NiAppRouteImport } from './routes/ni/app'
+import { Route as NiAdminRouteImport } from './routes/ni/admin'
 import { Route as AppTransactionsRouteImport } from './routes/app/transactions'
 import { Route as AppMyUploadsRouteImport } from './routes/app/my-uploads'
 import { Route as AppMyClaimsRouteImport } from './routes/app/my-claims'
@@ -33,6 +34,7 @@ import { Route as AdminChecksRouteImport } from './routes/admin/checks'
 import { Route as AdminBannedRouteImport } from './routes/admin/banned'
 import { Route as AdminAnalyticsRouteImport } from './routes/admin/analytics'
 import { Route as NiAppIndexRouteImport } from './routes/ni/app/index'
+import { Route as NiAdminIndexRouteImport } from './routes/ni/admin/index'
 import { Route as AdminUsersIndexRouteImport } from './routes/admin/users/index'
 import { Route as NiAppTransactionsRouteImport } from './routes/ni/app/transactions'
 import { Route as NiAppMyUploadsRouteImport } from './routes/ni/app/my-uploads'
@@ -40,7 +42,18 @@ import { Route as NiAppMyClaimsRouteImport } from './routes/ni/app/my-claims'
 import { Route as NiAppFeedbackRouteImport } from './routes/ni/app/feedback'
 import { Route as NiAppFaqRouteImport } from './routes/ni/app/faq'
 import { Route as NiAppAvailabilityRouteImport } from './routes/ni/app/availability'
+import { Route as NiAdminVouchersRouteImport } from './routes/ni/admin/vouchers'
+import { Route as NiAdminSettingsRouteImport } from './routes/ni/admin/settings'
+import { Route as NiAdminHealthCheckRouteImport } from './routes/ni/admin/health-check'
+import { Route as NiAdminFeedbackRouteImport } from './routes/ni/admin/feedback'
+import { Route as NiAdminFailedUploadsRouteImport } from './routes/ni/admin/failed-uploads'
+import { Route as NiAdminEvalsRouteImport } from './routes/ni/admin/evals'
+import { Route as NiAdminChecksRouteImport } from './routes/ni/admin/checks'
+import { Route as NiAdminBannedRouteImport } from './routes/ni/admin/banned'
+import { Route as NiAdminAnalyticsRouteImport } from './routes/ni/admin/analytics'
 import { Route as AdminUsersUserIdRouteImport } from './routes/admin/users/$userId'
+import { Route as NiAdminUsersIndexRouteImport } from './routes/ni/admin/users/index'
+import { Route as NiAdminUsersUserIdRouteImport } from './routes/ni/admin/users/$userId'
 
 const UpdatesRoute = UpdatesRouteImport.update({
   id: '/updates',
@@ -80,6 +93,11 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
 const NiAppRoute = NiAppRouteImport.update({
   id: '/ni/app',
   path: '/ni/app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NiAdminRoute = NiAdminRouteImport.update({
+  id: '/ni/admin',
+  path: '/ni/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppTransactionsRoute = AppTransactionsRouteImport.update({
@@ -162,6 +180,11 @@ const NiAppIndexRoute = NiAppIndexRouteImport.update({
   path: '/',
   getParentRoute: () => NiAppRoute,
 } as any)
+const NiAdminIndexRoute = NiAdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => NiAdminRoute,
+} as any)
 const AdminUsersIndexRoute = AdminUsersIndexRouteImport.update({
   id: '/users/',
   path: '/users/',
@@ -197,10 +220,65 @@ const NiAppAvailabilityRoute = NiAppAvailabilityRouteImport.update({
   path: '/availability',
   getParentRoute: () => NiAppRoute,
 } as any)
+const NiAdminVouchersRoute = NiAdminVouchersRouteImport.update({
+  id: '/vouchers',
+  path: '/vouchers',
+  getParentRoute: () => NiAdminRoute,
+} as any)
+const NiAdminSettingsRoute = NiAdminSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => NiAdminRoute,
+} as any)
+const NiAdminHealthCheckRoute = NiAdminHealthCheckRouteImport.update({
+  id: '/health-check',
+  path: '/health-check',
+  getParentRoute: () => NiAdminRoute,
+} as any)
+const NiAdminFeedbackRoute = NiAdminFeedbackRouteImport.update({
+  id: '/feedback',
+  path: '/feedback',
+  getParentRoute: () => NiAdminRoute,
+} as any)
+const NiAdminFailedUploadsRoute = NiAdminFailedUploadsRouteImport.update({
+  id: '/failed-uploads',
+  path: '/failed-uploads',
+  getParentRoute: () => NiAdminRoute,
+} as any)
+const NiAdminEvalsRoute = NiAdminEvalsRouteImport.update({
+  id: '/evals',
+  path: '/evals',
+  getParentRoute: () => NiAdminRoute,
+} as any)
+const NiAdminChecksRoute = NiAdminChecksRouteImport.update({
+  id: '/checks',
+  path: '/checks',
+  getParentRoute: () => NiAdminRoute,
+} as any)
+const NiAdminBannedRoute = NiAdminBannedRouteImport.update({
+  id: '/banned',
+  path: '/banned',
+  getParentRoute: () => NiAdminRoute,
+} as any)
+const NiAdminAnalyticsRoute = NiAdminAnalyticsRouteImport.update({
+  id: '/analytics',
+  path: '/analytics',
+  getParentRoute: () => NiAdminRoute,
+} as any)
 const AdminUsersUserIdRoute = AdminUsersUserIdRouteImport.update({
   id: '/users/$userId',
   path: '/users/$userId',
   getParentRoute: () => AdminRoute,
+} as any)
+const NiAdminUsersIndexRoute = NiAdminUsersIndexRouteImport.update({
+  id: '/users/',
+  path: '/users/',
+  getParentRoute: () => NiAdminRoute,
+} as any)
+const NiAdminUsersUserIdRoute = NiAdminUsersUserIdRouteImport.update({
+  id: '/users/$userId',
+  path: '/users/$userId',
+  getParentRoute: () => NiAdminRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -224,10 +302,20 @@ export interface FileRoutesByFullPath {
   '/app/my-claims': typeof AppMyClaimsRoute
   '/app/my-uploads': typeof AppMyUploadsRoute
   '/app/transactions': typeof AppTransactionsRoute
+  '/ni/admin': typeof NiAdminRouteWithChildren
   '/ni/app': typeof NiAppRouteWithChildren
   '/admin/': typeof AdminIndexRoute
   '/app/': typeof AppIndexRoute
   '/admin/users/$userId': typeof AdminUsersUserIdRoute
+  '/ni/admin/analytics': typeof NiAdminAnalyticsRoute
+  '/ni/admin/banned': typeof NiAdminBannedRoute
+  '/ni/admin/checks': typeof NiAdminChecksRoute
+  '/ni/admin/evals': typeof NiAdminEvalsRoute
+  '/ni/admin/failed-uploads': typeof NiAdminFailedUploadsRoute
+  '/ni/admin/feedback': typeof NiAdminFeedbackRoute
+  '/ni/admin/health-check': typeof NiAdminHealthCheckRoute
+  '/ni/admin/settings': typeof NiAdminSettingsRoute
+  '/ni/admin/vouchers': typeof NiAdminVouchersRoute
   '/ni/app/availability': typeof NiAppAvailabilityRoute
   '/ni/app/faq': typeof NiAppFaqRoute
   '/ni/app/feedback': typeof NiAppFeedbackRoute
@@ -235,7 +323,10 @@ export interface FileRoutesByFullPath {
   '/ni/app/my-uploads': typeof NiAppMyUploadsRoute
   '/ni/app/transactions': typeof NiAppTransactionsRoute
   '/admin/users': typeof AdminUsersIndexRoute
+  '/ni/admin/': typeof NiAdminIndexRoute
   '/ni/app/': typeof NiAppIndexRoute
+  '/ni/admin/users/$userId': typeof NiAdminUsersUserIdRoute
+  '/ni/admin/users': typeof NiAdminUsersIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -259,6 +350,15 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminIndexRoute
   '/app': typeof AppIndexRoute
   '/admin/users/$userId': typeof AdminUsersUserIdRoute
+  '/ni/admin/analytics': typeof NiAdminAnalyticsRoute
+  '/ni/admin/banned': typeof NiAdminBannedRoute
+  '/ni/admin/checks': typeof NiAdminChecksRoute
+  '/ni/admin/evals': typeof NiAdminEvalsRoute
+  '/ni/admin/failed-uploads': typeof NiAdminFailedUploadsRoute
+  '/ni/admin/feedback': typeof NiAdminFeedbackRoute
+  '/ni/admin/health-check': typeof NiAdminHealthCheckRoute
+  '/ni/admin/settings': typeof NiAdminSettingsRoute
+  '/ni/admin/vouchers': typeof NiAdminVouchersRoute
   '/ni/app/availability': typeof NiAppAvailabilityRoute
   '/ni/app/faq': typeof NiAppFaqRoute
   '/ni/app/feedback': typeof NiAppFeedbackRoute
@@ -266,7 +366,10 @@ export interface FileRoutesByTo {
   '/ni/app/my-uploads': typeof NiAppMyUploadsRoute
   '/ni/app/transactions': typeof NiAppTransactionsRoute
   '/admin/users': typeof AdminUsersIndexRoute
+  '/ni/admin': typeof NiAdminIndexRoute
   '/ni/app': typeof NiAppIndexRoute
+  '/ni/admin/users/$userId': typeof NiAdminUsersUserIdRoute
+  '/ni/admin/users': typeof NiAdminUsersIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -290,10 +393,20 @@ export interface FileRoutesById {
   '/app/my-claims': typeof AppMyClaimsRoute
   '/app/my-uploads': typeof AppMyUploadsRoute
   '/app/transactions': typeof AppTransactionsRoute
+  '/ni/admin': typeof NiAdminRouteWithChildren
   '/ni/app': typeof NiAppRouteWithChildren
   '/admin/': typeof AdminIndexRoute
   '/app/': typeof AppIndexRoute
   '/admin/users/$userId': typeof AdminUsersUserIdRoute
+  '/ni/admin/analytics': typeof NiAdminAnalyticsRoute
+  '/ni/admin/banned': typeof NiAdminBannedRoute
+  '/ni/admin/checks': typeof NiAdminChecksRoute
+  '/ni/admin/evals': typeof NiAdminEvalsRoute
+  '/ni/admin/failed-uploads': typeof NiAdminFailedUploadsRoute
+  '/ni/admin/feedback': typeof NiAdminFeedbackRoute
+  '/ni/admin/health-check': typeof NiAdminHealthCheckRoute
+  '/ni/admin/settings': typeof NiAdminSettingsRoute
+  '/ni/admin/vouchers': typeof NiAdminVouchersRoute
   '/ni/app/availability': typeof NiAppAvailabilityRoute
   '/ni/app/faq': typeof NiAppFaqRoute
   '/ni/app/feedback': typeof NiAppFeedbackRoute
@@ -301,7 +414,10 @@ export interface FileRoutesById {
   '/ni/app/my-uploads': typeof NiAppMyUploadsRoute
   '/ni/app/transactions': typeof NiAppTransactionsRoute
   '/admin/users/': typeof AdminUsersIndexRoute
+  '/ni/admin/': typeof NiAdminIndexRoute
   '/ni/app/': typeof NiAppIndexRoute
+  '/ni/admin/users/$userId': typeof NiAdminUsersUserIdRoute
+  '/ni/admin/users/': typeof NiAdminUsersIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -326,10 +442,20 @@ export interface FileRouteTypes {
     | '/app/my-claims'
     | '/app/my-uploads'
     | '/app/transactions'
+    | '/ni/admin'
     | '/ni/app'
     | '/admin/'
     | '/app/'
     | '/admin/users/$userId'
+    | '/ni/admin/analytics'
+    | '/ni/admin/banned'
+    | '/ni/admin/checks'
+    | '/ni/admin/evals'
+    | '/ni/admin/failed-uploads'
+    | '/ni/admin/feedback'
+    | '/ni/admin/health-check'
+    | '/ni/admin/settings'
+    | '/ni/admin/vouchers'
     | '/ni/app/availability'
     | '/ni/app/faq'
     | '/ni/app/feedback'
@@ -337,7 +463,10 @@ export interface FileRouteTypes {
     | '/ni/app/my-uploads'
     | '/ni/app/transactions'
     | '/admin/users'
+    | '/ni/admin/'
     | '/ni/app/'
+    | '/ni/admin/users/$userId'
+    | '/ni/admin/users'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -361,6 +490,15 @@ export interface FileRouteTypes {
     | '/admin'
     | '/app'
     | '/admin/users/$userId'
+    | '/ni/admin/analytics'
+    | '/ni/admin/banned'
+    | '/ni/admin/checks'
+    | '/ni/admin/evals'
+    | '/ni/admin/failed-uploads'
+    | '/ni/admin/feedback'
+    | '/ni/admin/health-check'
+    | '/ni/admin/settings'
+    | '/ni/admin/vouchers'
     | '/ni/app/availability'
     | '/ni/app/faq'
     | '/ni/app/feedback'
@@ -368,7 +506,10 @@ export interface FileRouteTypes {
     | '/ni/app/my-uploads'
     | '/ni/app/transactions'
     | '/admin/users'
+    | '/ni/admin'
     | '/ni/app'
+    | '/ni/admin/users/$userId'
+    | '/ni/admin/users'
   id:
     | '__root__'
     | '/'
@@ -391,10 +532,20 @@ export interface FileRouteTypes {
     | '/app/my-claims'
     | '/app/my-uploads'
     | '/app/transactions'
+    | '/ni/admin'
     | '/ni/app'
     | '/admin/'
     | '/app/'
     | '/admin/users/$userId'
+    | '/ni/admin/analytics'
+    | '/ni/admin/banned'
+    | '/ni/admin/checks'
+    | '/ni/admin/evals'
+    | '/ni/admin/failed-uploads'
+    | '/ni/admin/feedback'
+    | '/ni/admin/health-check'
+    | '/ni/admin/settings'
+    | '/ni/admin/vouchers'
     | '/ni/app/availability'
     | '/ni/app/faq'
     | '/ni/app/feedback'
@@ -402,7 +553,10 @@ export interface FileRouteTypes {
     | '/ni/app/my-uploads'
     | '/ni/app/transactions'
     | '/admin/users/'
+    | '/ni/admin/'
     | '/ni/app/'
+    | '/ni/admin/users/$userId'
+    | '/ni/admin/users/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -411,6 +565,7 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   TelegramRoute: typeof TelegramRoute
   UpdatesRoute: typeof UpdatesRoute
+  NiAdminRoute: typeof NiAdminRouteWithChildren
   NiAppRoute: typeof NiAppRouteWithChildren
 }
 
@@ -470,6 +625,13 @@ declare module '@tanstack/react-router' {
       path: '/ni/app'
       fullPath: '/ni/app'
       preLoaderRoute: typeof NiAppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ni/admin': {
+      id: '/ni/admin'
+      path: '/ni/admin'
+      fullPath: '/ni/admin'
+      preLoaderRoute: typeof NiAdminRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/app/transactions': {
@@ -584,6 +746,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NiAppIndexRouteImport
       parentRoute: typeof NiAppRoute
     }
+    '/ni/admin/': {
+      id: '/ni/admin/'
+      path: '/'
+      fullPath: '/ni/admin/'
+      preLoaderRoute: typeof NiAdminIndexRouteImport
+      parentRoute: typeof NiAdminRoute
+    }
     '/admin/users/': {
       id: '/admin/users/'
       path: '/users'
@@ -633,12 +802,89 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NiAppAvailabilityRouteImport
       parentRoute: typeof NiAppRoute
     }
+    '/ni/admin/vouchers': {
+      id: '/ni/admin/vouchers'
+      path: '/vouchers'
+      fullPath: '/ni/admin/vouchers'
+      preLoaderRoute: typeof NiAdminVouchersRouteImport
+      parentRoute: typeof NiAdminRoute
+    }
+    '/ni/admin/settings': {
+      id: '/ni/admin/settings'
+      path: '/settings'
+      fullPath: '/ni/admin/settings'
+      preLoaderRoute: typeof NiAdminSettingsRouteImport
+      parentRoute: typeof NiAdminRoute
+    }
+    '/ni/admin/health-check': {
+      id: '/ni/admin/health-check'
+      path: '/health-check'
+      fullPath: '/ni/admin/health-check'
+      preLoaderRoute: typeof NiAdminHealthCheckRouteImport
+      parentRoute: typeof NiAdminRoute
+    }
+    '/ni/admin/feedback': {
+      id: '/ni/admin/feedback'
+      path: '/feedback'
+      fullPath: '/ni/admin/feedback'
+      preLoaderRoute: typeof NiAdminFeedbackRouteImport
+      parentRoute: typeof NiAdminRoute
+    }
+    '/ni/admin/failed-uploads': {
+      id: '/ni/admin/failed-uploads'
+      path: '/failed-uploads'
+      fullPath: '/ni/admin/failed-uploads'
+      preLoaderRoute: typeof NiAdminFailedUploadsRouteImport
+      parentRoute: typeof NiAdminRoute
+    }
+    '/ni/admin/evals': {
+      id: '/ni/admin/evals'
+      path: '/evals'
+      fullPath: '/ni/admin/evals'
+      preLoaderRoute: typeof NiAdminEvalsRouteImport
+      parentRoute: typeof NiAdminRoute
+    }
+    '/ni/admin/checks': {
+      id: '/ni/admin/checks'
+      path: '/checks'
+      fullPath: '/ni/admin/checks'
+      preLoaderRoute: typeof NiAdminChecksRouteImport
+      parentRoute: typeof NiAdminRoute
+    }
+    '/ni/admin/banned': {
+      id: '/ni/admin/banned'
+      path: '/banned'
+      fullPath: '/ni/admin/banned'
+      preLoaderRoute: typeof NiAdminBannedRouteImport
+      parentRoute: typeof NiAdminRoute
+    }
+    '/ni/admin/analytics': {
+      id: '/ni/admin/analytics'
+      path: '/analytics'
+      fullPath: '/ni/admin/analytics'
+      preLoaderRoute: typeof NiAdminAnalyticsRouteImport
+      parentRoute: typeof NiAdminRoute
+    }
     '/admin/users/$userId': {
       id: '/admin/users/$userId'
       path: '/users/$userId'
       fullPath: '/admin/users/$userId'
       preLoaderRoute: typeof AdminUsersUserIdRouteImport
       parentRoute: typeof AdminRoute
+    }
+    '/ni/admin/users/': {
+      id: '/ni/admin/users/'
+      path: '/users'
+      fullPath: '/ni/admin/users'
+      preLoaderRoute: typeof NiAdminUsersIndexRouteImport
+      parentRoute: typeof NiAdminRoute
+    }
+    '/ni/admin/users/$userId': {
+      id: '/ni/admin/users/$userId'
+      path: '/users/$userId'
+      fullPath: '/ni/admin/users/$userId'
+      preLoaderRoute: typeof NiAdminUsersUserIdRouteImport
+      parentRoute: typeof NiAdminRoute
     }
   }
 }
@@ -697,6 +943,39 @@ const AppRouteChildren: AppRouteChildren = {
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
+interface NiAdminRouteChildren {
+  NiAdminAnalyticsRoute: typeof NiAdminAnalyticsRoute
+  NiAdminBannedRoute: typeof NiAdminBannedRoute
+  NiAdminChecksRoute: typeof NiAdminChecksRoute
+  NiAdminEvalsRoute: typeof NiAdminEvalsRoute
+  NiAdminFailedUploadsRoute: typeof NiAdminFailedUploadsRoute
+  NiAdminFeedbackRoute: typeof NiAdminFeedbackRoute
+  NiAdminHealthCheckRoute: typeof NiAdminHealthCheckRoute
+  NiAdminSettingsRoute: typeof NiAdminSettingsRoute
+  NiAdminVouchersRoute: typeof NiAdminVouchersRoute
+  NiAdminIndexRoute: typeof NiAdminIndexRoute
+  NiAdminUsersUserIdRoute: typeof NiAdminUsersUserIdRoute
+  NiAdminUsersIndexRoute: typeof NiAdminUsersIndexRoute
+}
+
+const NiAdminRouteChildren: NiAdminRouteChildren = {
+  NiAdminAnalyticsRoute: NiAdminAnalyticsRoute,
+  NiAdminBannedRoute: NiAdminBannedRoute,
+  NiAdminChecksRoute: NiAdminChecksRoute,
+  NiAdminEvalsRoute: NiAdminEvalsRoute,
+  NiAdminFailedUploadsRoute: NiAdminFailedUploadsRoute,
+  NiAdminFeedbackRoute: NiAdminFeedbackRoute,
+  NiAdminHealthCheckRoute: NiAdminHealthCheckRoute,
+  NiAdminSettingsRoute: NiAdminSettingsRoute,
+  NiAdminVouchersRoute: NiAdminVouchersRoute,
+  NiAdminIndexRoute: NiAdminIndexRoute,
+  NiAdminUsersUserIdRoute: NiAdminUsersUserIdRoute,
+  NiAdminUsersIndexRoute: NiAdminUsersIndexRoute,
+}
+
+const NiAdminRouteWithChildren =
+  NiAdminRoute._addFileChildren(NiAdminRouteChildren)
+
 interface NiAppRouteChildren {
   NiAppAvailabilityRoute: typeof NiAppAvailabilityRoute
   NiAppFaqRoute: typeof NiAppFaqRoute
@@ -725,20 +1004,9 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   TelegramRoute: TelegramRoute,
   UpdatesRoute: UpdatesRoute,
+  NiAdminRoute: NiAdminRouteWithChildren,
   NiAppRoute: NiAppRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-
-import type { createStart } from '@tanstack/react-start'
-
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-
-    router: Awaited<ReturnType<typeof getRouter>>
-  }
-}

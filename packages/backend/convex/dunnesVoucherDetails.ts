@@ -286,6 +286,9 @@ export const getVoucherDetails = action({
 export const listVoucherChecks = adminQuery({
 	args: { paginationOpts: paginationOptsValidator },
 	handler: async (ctx, { paginationOpts }) => {
+		if (!isRetailerLookupEnabled()) {
+			return { page: [], isDone: true, continueCursor: "" };
+		}
 		const results = await ctx.db
 			.query("voucherChecks")
 			.order("desc")

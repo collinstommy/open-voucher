@@ -4,6 +4,7 @@ import {
 	getSignupBonusState,
 	parseSignupBonusInput,
 } from "../src/lib/signupBonus";
+import { adminMutation, adminQuery } from "./adminGuards";
 import {
 	internalMutation,
 	internalQuery,
@@ -49,6 +50,41 @@ export const getSignupBonus = internalQuery({
 	args: {},
 	returns: v.number(),
 	handler: readSignupBonus,
+});
+
+export const getSignupBonusSettings = adminQuery({
+	args: {},
+	handler: (ctx) => readSignupBonusSettings(ctx),
+});
+
+export const setSignupBonus = adminMutation({
+	args: {
+		value: v.union(v.number(), v.string()),
+	},
+	handler: async (ctx, { value }) => {
+		const bonus = parseSignupBonusInput(value);
+		if (bonus === null) {
+			throw new Error(
+				"Signup bonus must be a whole, non-negative number of coins.",
+			);
+		}
+		await upsertSetting(ctx, SIGNUP_BONUS_SETTING_KEY, String(bonus));
+		return await readSignupBonusSettings(ctx);
+	},
+});
+
+export const resetSignupBonus = adminMutation({
+	args: {},
+	handler: async (ctx) => {
+		const existing = await ctx.db
+			.query("settings")
+			.withIndex("by_key", (q) => q.eq("key", SIGNUP_BONUS_SETTING_KEY))
+			.collect();
+		for (const setting of existing) {
+			await ctx.db.delete(setting._id);
+		}
+		return await readSignupBonusSettings(ctx);
+	},
 });
 
 export const getSetting = internalQuery({

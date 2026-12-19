@@ -9,10 +9,12 @@ import {
 	resolveWebRoute,
 	type WebRouteResolution,
 } from "@open-voucher/backend/src/lib/miniAppRouting";
-import type {
-	DeploymentTarget,
-	Environment,
-	Region,
+import {
+	REGIONAL_PROFILES,
+	type DeploymentTarget,
+	type Environment,
+	type Region,
+	type RegionalProfile,
 } from "@open-voucher/backend/src/lib/regionalConfig";
 import {
 	resolveWebDeployment,
@@ -88,6 +90,14 @@ export function getActiveDeploymentTarget(): DeploymentTarget {
 		region: getRegion(),
 		environment: deploymentToEnvironment(getDeployment()),
 	};
+}
+
+export function getProfileForRegion(region: Region): RegionalProfile {
+	return REGIONAL_PROFILES[region];
+}
+
+export function getActiveProfile(): RegionalProfile {
+	return getProfileForRegion(getRegion());
 }
 
 export function getDeploymentEndpoints(

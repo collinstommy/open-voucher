@@ -1,15 +1,23 @@
 import { useState } from "react";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
+import { useAdminTarget } from "@/hooks/useAdminTarget";
+import { getRegionDisplayName } from "@open-voucher/backend/src/lib/miniAppContent";
 
 interface AdminAppProps {
 	children: React.ReactNode;
 }
 
+function deploymentLabel(environment: "development" | "production") {
+	return environment === "development" ? "Development" : "Production";
+}
+
 export function AdminApp({ children }: AdminAppProps) {
 	const { isValid, isLoading, login } = useAdminAuth();
+	const { target } = useAdminTarget();
 	const [password, setPassword] = useState("");
 	const [error, setError] = useState("");
 	const [isSubmitting, setIsSubmitting] = useState(false);
+	const targetLabel = `${getRegionDisplayName(target.region)} · ${deploymentLabel(target.environment)}`;
 
 	const handleSubmit = async (e: React.FormEvent) => {
 		e.preventDefault();
@@ -19,8 +27,7 @@ export function AdminApp({ children }: AdminAppProps) {
 		try {
 			await login(password);
 			setPassword("");
-		} catch (e) {
-			console.log(e);
+		} catch {
 			setError("Invalid password");
 		} finally {
 			setIsSubmitting(false);
@@ -43,6 +50,7 @@ export function AdminApp({ children }: AdminAppProps) {
 				<div className="gate">
 					<div className="gate-card">
 						<h1>Admin login</h1>
+						<p className="muted">{targetLabel}</p>
 						<form onSubmit={handleSubmit}>
 							<input
 								className="input"
