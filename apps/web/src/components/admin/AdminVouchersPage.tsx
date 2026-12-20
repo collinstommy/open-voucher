@@ -28,7 +28,7 @@ function statusClass(status: string) {
 
 export function AdminVouchersPage() {
 	const { token } = useAdminAuth();
-	const { target, targetKey, capabilities, formatVoucherValue } =
+	const { targetKey, capabilities, formatVoucherValue, basePath } =
 		useAdminTarget();
 	const convex = useConvex();
 	const [detailsId, setDetailsId] = useState<Id<"vouchers"> | null>(null);
@@ -136,11 +136,7 @@ export function AdminVouchersPage() {
 								<p className="vuploader">
 									Uploaded by{" "}
 									<Link
-										to={
-											target.region === "ni"
-												? "/ni/admin/users/$userId"
-												: "/admin/users/$userId"
-										}
+										to={`${basePath}/users/$userId`}
 										params={{ userId: voucher.uploaderId }}
 									>
 										<b>{voucher.uploaderFirstName || voucher.uploaderId}</b>

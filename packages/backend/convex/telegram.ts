@@ -39,7 +39,6 @@ import {
 import {
 	formatClaimDenominations,
 	formatVoucherCoinValues,
-	getClaimDenominations,
 	getSampleVoucherSettingKey,
 	getTelegramBotToken,
 	getWelcomeMessage,
@@ -86,7 +85,7 @@ function buildTutorialCompleteMessage(
 	return `
 You are now ready to go!
 
-${coins > 0 ? `Your welcome bonus of <b>${coins} ${coins === 1 ? "coin" : "coins"}</b> is ready.` : "Share a voucher to earn coins."}
+${coins > 0 ? `We've given you a welcome bonus of <b>${coins} ${coins === 1 ? "coin" : "coins"}</b> to get you started! 🚀` : "Upload a voucher to earn your first coins."}
 
 <b>How it works:</b>
 • Upload a voucher → Earn coins
@@ -96,7 +95,7 @@ ${coins > 0 ? `Your welcome bonus of <b>${coins} ${coins === 1 ? "coin" : "coins
 ${formatVoucherCoinValues(profile)}
 
 📤 <b>Got a voucher?</b> Upload a screenshot via the paperclip icon
-🙏 <b>Need a voucher?</b> Reply with just ${formatClaimDenominations(profile)}
+🙏 <b>Need a voucher?</b> Reply with just ${formatClaimDenominations()}
 📱 <b>Check balance & get help:</b> Tap the "My Account" button below
 
 <b>Important</b>
@@ -345,10 +344,7 @@ async function handleCommand(
 	}
 
 	if (lowerText === "share") {
-		await sendTelegramMessage(
-			chatId,
-			await getShareMessage(ctx, deployment),
-		);
+		await sendTelegramMessage(chatId, await getShareMessage(ctx, deployment));
 		return true;
 	}
 
@@ -369,14 +365,6 @@ async function handleVoucherRequest(
 	if (lowerText.length >= 10) return false;
 
 	const type = match[1] as "5" | "10" | "20";
-	const allowedTypes = getClaimDenominations(deployment.profile);
-	if (!allowedTypes.includes(type)) {
-		await sendTelegramMessage(
-			chatId,
-			`❌ This bot only offers ${formatClaimDenominations(deployment.profile)} vouchers.`,
-		);
-		return true;
-	}
 	const result = await ctx.runMutation(internal.vouchers.requestVoucher, {
 		userId: user._id,
 		type,

@@ -31,7 +31,7 @@ The web app in `apps/web` serves the landing page, Mini Apps and admin. The URL 
 
 The backend scripts pass `packages/backend/ie.env` or `ni.env` to the Convex CLI. Each file contains only a development deployment name. Convex can update its ignored `.env.local` when you switch regions. The scripts explicitly select a project on every run.
 
-On `localhost:3001`, the Mini App signs in as the account identified by `DEV_TELEGRAM_CHAT_ID` on the selected development deployment. That account must already exist. Convex reads `REGION`, `ENVIRONMENT` and `JWT_JWKS` by name when loading auth configuration. Each deployment needs a public key set matching its own `JWT_PRIVATE_KEY` and `JWT_KEY_ID`.
+On `localhost:3001`, the Mini App signs in as the account identified by `DEV_TELEGRAM_CHAT_ID` on the selected development deployment. That account must already exist. Convex reads `REGION`, `ENVIRONMENT` and `JWT_JWKS` by name when loading auth configuration. Both regions can use the same JWT key pair (`JWT_PRIVATE_KEY`, matching `JWT_JWKS`, `JWT_KEY_ID`); token region/environment claims keep the deployments isolated.
 
 ## Deployments
 
@@ -170,7 +170,7 @@ If **3 or more of an uploader's last 5 uploads** are reported as not working, th
 
 ## Seed dev data
 
-From the repository root, `bun run seed:dev` seeds seven Irish EUR vouchers. `bun run seed:dev:ni` seeds five NI vouchers for £10 off £50. Each action checks the region, offer and currency and skips existing barcodes. Use `--reset` to replace only the selected region's fixtures or `--chat-id <id>` to override `DEV_TELEGRAM_CHAT_ID`.
+From the repository root, `bun run seed:dev` seeds seven Irish EUR vouchers. `bun run seed:dev:ni` seeds seven Northern Ireland GBP vouchers with the same offers. Seeded vouchers use the deployment's currency and skip existing barcodes. Use `--reset` to replace the seeds or `--chat-id <id>` to override `DEV_TELEGRAM_CHAT_ID`.
 
 ## Todo
 

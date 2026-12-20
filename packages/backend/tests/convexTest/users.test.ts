@@ -6,6 +6,7 @@ import { convexTest } from "./fixtures/convexTest";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { internal } from "../../convex/_generated/api";
 import schema from "../../convex/schema";
+import { SIGNUP_BONUS } from "../../src/lib/constants";
 import { modules } from "../test.setup";
 import {
 	createTelegramMessage,
@@ -138,7 +139,6 @@ describe("User Signup Flow", () => {
 	test("user receives signup bonus and transaction is recorded", async () => {
 		const t = convexTest(schema, modules);
 		const chatId = "111222333";
-		const SIGNUP_BONUS = 10; // Matches constants.ts
 
 		await t.mutation(internal.users.createUser, {
 			telegramChatId: chatId,

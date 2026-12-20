@@ -521,9 +521,7 @@ describe("Voucher Image Cleanup", () => {
 				expiryDate: now - 100 * MS_PER_DAY,
 			});
 
-			await t.run(async (ctx) =>
-				markVoucherImagesForDeletion(ctx, [id1, id2]),
-			);
+			await t.run(async (ctx) => markVoucherImagesForDeletion(ctx, [id1, id2]));
 
 			const v1 = await t.run(async (ctx) => ctx.db.get(id1));
 			const v2 = await t.run(async (ctx) => ctx.db.get(id2));

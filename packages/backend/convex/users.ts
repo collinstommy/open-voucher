@@ -1,8 +1,8 @@
 import { v } from "convex/values";
 import { internalMutation, internalQuery } from "./_generated/server";
-import { readSignupBonusSettings } from "./settings";
 import { userMutation, userQuery } from "./auth";
 import { applyCoinDelta } from "../src/lib/coinLedger";
+import { SIGNUP_BONUS } from "../src/lib/constants";
 import { messageIntentValidator } from "../src/lib/messageIntent";
 
 /**
@@ -29,7 +29,6 @@ export const createUser = internalMutation({
 			};
 		}
 
-		const { effectiveValue: signupCoins } = await readSignupBonusSettings(ctx);
 		const now = Date.now();
 		const userId = await ctx.db.insert("users", {
 			telegramChatId,
@@ -41,15 +40,15 @@ export const createUser = internalMutation({
 			lastActiveAt: now,
 		});
 
-		await applyCoinDelta(ctx, {
+		const { newBalance } = await applyCoinDelta(ctx, {
 			userId,
-			delta: signupCoins,
+			delta: SIGNUP_BONUS,
 			type: "signup_bonus",
 		});
 
 		return {
 			_id: userId,
-			coins: signupCoins,
+			coins: newBalance,
 			isBanned: false,
 		};
 	},

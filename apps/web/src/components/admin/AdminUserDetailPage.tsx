@@ -7,6 +7,7 @@ import { useConvex } from "convex/react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
+import { getAdminBasePath } from "@/lib/routing";
 import { useAdminTarget } from "@/hooks/useAdminTarget";
 import { formatDate, formatDateTime } from "@/lib/utils";
 
@@ -157,7 +158,7 @@ function UserLink({
 }) {
 	return (
 		<Link
-			to={region === "ni" ? "/ni/admin/users/$userId" : "/admin/users/$userId"}
+			to={`${getAdminBasePath(region)}/users/$userId`}
 			params={{ userId: user._id }}
 			className="u-name"
 		>
@@ -168,7 +169,7 @@ function UserLink({
 
 export function AdminUserDetailPage({ userId }: { userId: Id<"users"> }) {
 	const { token } = useAdminAuth();
-	const { target, targetKey, formatVoucherValue } = useAdminTarget();
+	const { target, targetKey, formatVoucherValue, basePath } = useAdminTarget();
 	const convex = useConvex();
 	const queryClient = useQueryClient();
 	const [messageText, setMessageText] = useState("");
@@ -391,10 +392,7 @@ export function AdminUserDetailPage({ userId }: { userId: Id<"users"> }) {
 
 	return (
 		<div className="stack">
-			<Link
-				to={target.region === "ni" ? "/ni/admin/users" : "/admin/users"}
-				className="link-btn"
-			>
+			<Link to={`${basePath}/users`} className="link-btn">
 				Back to users
 			</Link>
 
@@ -750,11 +748,7 @@ export function AdminUserDetailPage({ userId }: { userId: Id<"users"> }) {
 													Claimed by:{" "}
 												</span>
 												<Link
-													to={
-														target.region === "ni"
-															? "/ni/admin/users/$userId"
-															: "/admin/users/$userId"
-													}
+													to={`${basePath}/users/$userId`}
 													params={{ userId: voucher.claimer._id }}
 													className="u-name"
 												>
@@ -866,11 +860,7 @@ export function AdminUserDetailPage({ userId }: { userId: Id<"users"> }) {
 													Uploaded by:{" "}
 												</span>
 												<Link
-													to={
-														target.region === "ni"
-															? "/ni/admin/users/$userId"
-															: "/admin/users/$userId"
-													}
+													to={`${basePath}/users/$userId`}
 													params={{ userId: voucher.uploader._id }}
 													className="u-name"
 												>
@@ -1035,11 +1025,7 @@ export function AdminUserDetailPage({ userId }: { userId: Id<"users"> }) {
 											Uploaded by{" "}
 											{report.uploader ? (
 												<Link
-													to={
-														target.region === "ni"
-															? "/ni/admin/users/$userId"
-															: "/admin/users/$userId"
-													}
+													to={`${basePath}/users/$userId`}
 													params={{ userId: report.uploader._id }}
 													className="u-name"
 												>
@@ -1141,11 +1127,7 @@ export function AdminUserDetailPage({ userId }: { userId: Id<"users"> }) {
 											Reported by{" "}
 											{report.reporter ? (
 												<Link
-													to={
-														target.region === "ni"
-															? "/ni/admin/users/$userId"
-															: "/admin/users/$userId"
-													}
+													to={`${basePath}/users/$userId`}
 													params={{ userId: report.reporter._id }}
 													className="u-name"
 												>

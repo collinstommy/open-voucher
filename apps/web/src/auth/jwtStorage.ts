@@ -2,17 +2,14 @@ import {
 	type DeploymentTarget,
 	getActiveDeploymentTarget,
 } from "@/lib/deployment";
-import {
-	MiniAppAuthError,
-	requestMiniAppJwt,
-} from "@open-voucher/backend/src/lib/miniAppAuth";
+import { MiniAppAuthError, requestMiniAppJwt } from "@/auth/miniAppAuth";
 import {
 	clearStoredJwtToken,
 	getJwtStorageKey,
 	isJwtExpired as isSessionJwtExpired,
 	readStoredJwtToken,
 	writeStoredJwtToken,
-} from "@open-voucher/backend/src/lib/authSession";
+} from "@/lib/authSession";
 
 export function getJwtKey(
 	target: DeploymentTarget = getActiveDeploymentTarget(),

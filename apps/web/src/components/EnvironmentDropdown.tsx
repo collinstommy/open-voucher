@@ -16,7 +16,7 @@ import {
 	getProfileForRegion,
 	isDeploymentLocked,
 } from "@/lib/convexConfig";
-import { getRegionDisplayName } from "@open-voucher/backend/src/lib/miniAppContent";
+import { getRegionDisplayName } from "@/lib/miniAppContent";
 import type { Region } from "@open-voucher/backend/src/lib/regionalConfig";
 import { ChevronDownIcon } from "lucide-react";
 
@@ -53,10 +53,12 @@ export function EnvironmentDropdown() {
 		if (locked || value === deployment) return;
 		if (value !== "dev" && value !== "prod") return;
 		localStorage.setItem("convex-deployment", value);
-		window.location.assign(buildAdminRegionTarget({
-			pathname: window.location.pathname,
-			region: target.region,
-		}));
+		window.location.assign(
+			buildAdminRegionTarget({
+				pathname: window.location.pathname,
+				region: target.region,
+			}),
+		);
 	};
 
 	return (

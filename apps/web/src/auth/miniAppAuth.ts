@@ -1,13 +1,13 @@
-import { resolveDeploymentEndpoints } from "./deploymentConfig";
-import { getRegionDisplayName } from "./miniAppContent";
+import { resolveDeploymentEndpoints } from "@open-voucher/backend/src/lib/deploymentConfig";
 import {
 	REGIONAL_PROFILES,
 	type DeploymentTarget,
 	type Environment,
 	type Region,
 	type RegionalProfile,
-} from "./regionalConfig";
-import { validateJwtForTarget } from "./authSession";
+} from "@open-voucher/backend/src/lib/regionalConfig";
+import { validateJwtForTarget } from "@/lib/authSession";
+import { getRegionDisplayName } from "@/lib/miniAppContent";
 
 export type MiniAppAuthFailureKind =
 	| "open-in-telegram"
@@ -76,10 +76,7 @@ export function createBotMismatchError(
 	const otherProfile = REGIONAL_PROFILES[otherRegion];
 	const regionName = getRegionDisplayName(profile.region);
 	const otherRegionName = getRegionDisplayName(otherRegion);
-	const currentBot = botLabel(
-		profile.botHandles[environment],
-		profile.region,
-	);
+	const currentBot = botLabel(profile.botHandles[environment], profile.region);
 	const otherBot = botLabel(otherProfile.botHandles[environment], otherRegion);
 	const otherBotDetail = otherProfile.botHandles[environment]
 		? `@${otherProfile.botHandles[environment]}`
@@ -113,14 +110,12 @@ function openInTelegramError(
 	};
 }
 
-function configurationError(message?: string): MiniAppAuthErrorInfo {
+function configurationError(): MiniAppAuthErrorInfo {
 	return {
 		kind: "configuration",
 		title: "This app is not configured",
 		message:
-			message && !/secret|token|key/i.test(message)
-				? message
-				: "Sign-in is not configured for this deployment yet. No account data was loaded.",
+			"Sign-in is not configured for this deployment yet. No account data was loaded.",
 	};
 }
 
@@ -129,58 +124,46 @@ export function classifyMiniAppAuthFailure(input: {
 	readonly environment: Environment;
 	readonly status?: number;
 	readonly serverError?: string;
+	readonly code?: string;
 }): MiniAppAuthErrorInfo {
-	const serverError = input.serverError?.trim() ?? "";
-	const lower = serverError.toLowerCase();
+	const code = input.code?.trim();
 	const status = input.status ?? 0;
 
-	if (lower.includes("invalid initdata hash") || status === 403) {
-		const devOnly = lower.includes("dev auth is only available");
-		if (devOnly) {
-			return configurationError(
-				"Development sign-in is not available on this deployment.",
-			);
-		}
-		return createBotMismatchError(input.profile, input.environment);
-	}
-	if (lower.includes("initdata expired")) {
-		return {
-			kind: "expired",
-			title: "Telegram session expired",
-			message:
-				"Close this page and reopen it from the bot's My Account button.",
-		};
-	}
-	if (
-		lower.includes("missing initdata") ||
-		lower.includes("open this page in telegram")
-	) {
-		return openInTelegramError(input.profile, input.environment);
-	}
-	if (lower.includes("user not found")) {
-		return {
-			kind: "start-bot-first",
-			title: "Start the bot first",
-			message: `Send /start to ${botLabel(input.profile.botHandles[input.environment], input.profile.region)} in Telegram, then open My Account again.`,
-		};
-	}
-	if (
-		lower.includes("server configuration error") ||
-		lower.includes("not configured") ||
-		lower.includes("missing deployment environment") ||
-		lower.includes("unknown region") ||
-		lower.includes("no ni production deployment") ||
-		lower.includes("dev auth is only available")
-	) {
-		return configurationError(serverError);
+	switch (code) {
+		case "invalid_signature":
+			return createBotMismatchError(input.profile, input.environment);
+		case "missing_signature":
+		case "missing_initdata":
+		case "missing_user":
+			return openInTelegramError(input.profile, input.environment);
+		case "expired":
+			return {
+				kind: "expired",
+				title: "Telegram session expired",
+				message:
+					"Close this page and reopen it from the bot's My Account button.",
+			};
+		case "user_not_found":
+			return {
+				kind: "start-bot-first",
+				title: "Start the bot first",
+				message: `Send /start to ${botLabel(input.profile.botHandles[input.environment], input.profile.region)} in Telegram, then open My Account again.`,
+			};
+		case "dev_auth_disabled":
+			return configurationError();
+		case "configuration":
+			return configurationError();
 	}
 
+	if (status === 403) {
+		return createBotMismatchError(input.profile, input.environment);
+	}
 	return {
 		kind: "failed",
 		title: "Couldn't sign in",
 		message:
-			serverError && serverError.length <= 160
-				? serverError
+			input.serverError && input.serverError.length <= 160
+				? input.serverError
 				: `Sign-in failed${status ? ` (${status})` : ""}. No account data was loaded.`,
 	};
 }
@@ -247,8 +230,8 @@ export async function requestMiniAppJwt(input: {
 				profile,
 				environment,
 				status: response.status,
-				serverError:
-					typeof data?.error === "string" ? data.error : undefined,
+				serverError: typeof data?.error === "string" ? data.error : undefined,
+				code: typeof data?.code === "string" ? data.code : undefined,
 			}),
 		};
 	}

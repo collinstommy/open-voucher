@@ -2,7 +2,7 @@ import type { AuthConfig } from "convex/server";
 import { resolveAuthConfig } from "../src/lib/deploymentConfig";
 
 // Convex resolves auth configuration variables by name. Spreading process.env
-// loses these values and can silently select the legacy Irish public key.
+// loses these values, so read the variables we need explicitly.
 export default resolveAuthConfig({
 	REGION: process.env.REGION,
 	ENVIRONMENT: process.env.ENVIRONMENT,

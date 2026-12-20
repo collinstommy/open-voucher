@@ -5,10 +5,9 @@ import {
 } from "@open-voucher/backend/src/lib/deploymentConfig";
 import {
 	normalizeWebPathname,
-	resolveMiniAppPath,
 	resolveWebRoute,
 	type WebRouteResolution,
-} from "@open-voucher/backend/src/lib/miniAppRouting";
+} from "@/lib/routing";
 import {
 	REGIONAL_PROFILES,
 	type DeploymentTarget,
@@ -16,10 +15,7 @@ import {
 	type Region,
 	type RegionalProfile,
 } from "@open-voucher/backend/src/lib/regionalConfig";
-import {
-	resolveWebDeployment,
-	type WebDeployment,
-} from "@open-voucher/backend/src/lib/webDeployment";
+import { resolveWebDeployment, type WebDeployment } from "@/lib/webDeployment";
 
 export type { DeploymentTarget, Environment, Region, WebRouteResolution };
 export { resolveWebRoute };
@@ -30,8 +26,6 @@ export function deploymentToEnvironment(deployment: Deployment): Environment {
 }
 
 export function getRegionFromPathname(pathname: string | undefined): Region {
-	const resolved = resolveMiniAppPath(pathname);
-	if (resolved.kind === "mini-app") return resolved.region;
 	const normalized = normalizeWebPathname(pathname);
 	if (normalized === "/ni" || normalized.startsWith("/ni/")) return "ni";
 	return "ie";

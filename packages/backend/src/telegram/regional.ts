@@ -3,12 +3,17 @@ import {
 	type RuntimeDeploymentEnv,
 } from "../lib/deploymentConfig";
 import {
+	CLAIM_COSTS,
+	UPLOAD_REWARDS,
+	VOUCHER_TYPES,
+	type VoucherType,
+} from "../lib/constants";
+import {
 	formatMoney,
 	type Region,
 	type RegionalProfile,
 	type ResolvedDeployment,
 } from "../lib/regionalConfig";
-import { VOUCHER_TYPES, type VoucherType } from "../lib/constants";
 
 export function resolveTelegramDeployment(
 	env: RuntimeDeploymentEnv = process.env,
@@ -53,7 +58,6 @@ function resolvePublicWebOrigin(
 		}
 		return url.origin;
 	}
-
 	return "https://openvouchers.org";
 }
 
@@ -68,7 +72,7 @@ export function getMiniAppUrl(
 	deployment: ResolvedDeployment = resolveRuntimeDeployment(process.env),
 	env: RuntimeDeploymentEnv = process.env,
 ): string {
-	return `${resolvePublicWebOrigin(deployment, env)}${deployment.miniAppPath}`;
+	return `${resolvePublicWebOrigin(deployment, env)}${deployment.profile.routes.miniApp}`;
 }
 
 export function getFeedbackAppUrl(
@@ -82,24 +86,15 @@ export function getTelegramShareUrl(
 	deployment: ResolvedDeployment = resolveRuntimeDeployment(process.env),
 	env: RuntimeDeploymentEnv = process.env,
 ): string {
-	return `${resolvePublicWebOrigin(deployment, env)}${deployment.telegramPath}`;
+	return `${resolvePublicWebOrigin(deployment, env)}${deployment.profile.routes.telegram}`;
 }
 
 export function getSampleVoucherSettingKey(region: Region): string {
 	return region === "ni" ? "sample-voucher-image-ni" : "sample-voucher-image";
 }
 
-const VOUCHER_TYPE_SET = new Set<string>(VOUCHER_TYPES);
-
-export function getClaimDenominations(profile: RegionalProfile): VoucherType[] {
-	const seen = new Set<VoucherType>();
-	for (const offer of profile.offers) {
-		const candidate = String(offer.discount);
-		if (VOUCHER_TYPE_SET.has(candidate)) {
-			seen.add(candidate as VoucherType);
-		}
-	}
-	return [...seen].sort((a, b) => Number(a) - Number(b));
+export function getClaimDenominations(): VoucherType[] {
+	return [...VOUCHER_TYPES];
 }
 
 export function formatBoldList(values: readonly string[]): string {
@@ -110,17 +105,14 @@ export function formatBoldList(values: readonly string[]): string {
 	return `${bold.slice(0, -1).join(", ")}, or ${bold[bold.length - 1]}`;
 }
 
-export function formatClaimDenominations(profile: RegionalProfile): string {
-	return formatBoldList(getClaimDenominations(profile));
+export function formatClaimDenominations(): string {
+	return formatBoldList(getClaimDenominations());
 }
 
 export function formatVoucherCoinValues(profile: RegionalProfile): string {
-	return getClaimDenominations(profile)
+	return getClaimDenominations()
 		.map((type) => {
-			const coinValue =
-				profile.coins.uploadRewards[type] ??
-				profile.coins.claimCosts[type] ??
-				0;
+			const coinValue = UPLOAD_REWARDS[type] ?? CLAIM_COSTS[type] ?? 0;
 			return `${formatMoney(profile, Number(type))} voucher = ${coinValue} coins`;
 		})
 		.join("\n");
@@ -131,27 +123,4 @@ export function getWelcomeMessage(deployment: ResolvedDeployment): string {
 		return "🎉 <b>Welcome to Dunnes Voucher NI Bot!</b>\n\nThis bot swaps Northern Ireland (£) vouchers.";
 	}
 	return "🎉 <b>Welcome to Dunnes Voucher Bot!</b>";
-}
-
-export function buildUploadReminderMessage(
-	deployment: ResolvedDeployment,
-	claimedTypes: readonly string[],
-	env: RuntimeDeploymentEnv = process.env,
-): string {
-	const values = [
-		...new Set(
-			claimedTypes
-				.filter((type) => /^\d+$/.test(type))
-				.map((type) => formatMoney(deployment.profile, Number(type))),
-		),
-	];
-	const claimedLine =
-		values.length > 0 ? `\n\nClaimed yesterday: ${values.join(", ")}` : "";
-	const uploadUrl = `${getMiniAppUrl(deployment, env)}/my-uploads`;
-	return (
-		"🛒 You saved on your shopping yesterday!\n\n" +
-		"Upload your new vouchers today to ensure no vouchers go to waste." +
-		claimedLine +
-		`\n\n📱 <b>Open My Uploads:</b>\n${uploadUrl}`
-	);
 }

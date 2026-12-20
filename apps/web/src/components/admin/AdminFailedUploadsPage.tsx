@@ -19,7 +19,7 @@ const DEFAULT_EXCLUDED = new Set(["TOO_LATE_TODAY", "DUPLICATE_BARCODE"]);
 
 export function AdminFailedUploadsPage() {
 	const { token } = useAdminAuth();
-	const { target, formatVoucherValue } = useAdminTarget();
+	const { formatVoucherValue, basePath } = useAdminTarget();
 
 	const [excludedReasons, setExcludedReasons] = useState<Set<string>>(
 		new Set(DEFAULT_EXCLUDED),
@@ -161,11 +161,7 @@ export function AdminFailedUploadsPage() {
 								<p className="vuploader">
 									Uploaded by{" "}
 									<Link
-										to={
-											target.region === "ni"
-												? "/ni/admin/users/$userId"
-												: "/admin/users/$userId"
-										}
+										to={`${basePath}/users/$userId`}
 										params={{ userId: failedUpload.userId }}
 									>
 										<b>

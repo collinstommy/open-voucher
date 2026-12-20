@@ -11,7 +11,7 @@ import { formatDateTime } from "@/lib/utils";
 
 export function AdminFeedbackPage() {
 	const { token } = useAdminAuth();
-	const { target } = useAdminTarget();
+	const { basePath } = useAdminTarget();
 	const convex = useConvex();
 	const queryClient = useQueryClient();
 
@@ -143,11 +143,7 @@ export function AdminFeedbackPage() {
 								{item.user?.id ? (
 									<Link
 										className="msg-user"
-										to={
-											target.region === "ni"
-												? "/ni/admin/users/$userId"
-												: "/admin/users/$userId"
-										}
+										to={`${basePath}/users/$userId`}
 										params={{ userId: item.user.id }}
 									>
 										{item.user.username ||

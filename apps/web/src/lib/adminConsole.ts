@@ -1,11 +1,11 @@
-import { VOUCHER_TYPES } from "./constants";
-import { formatVoucherValue, getOfferedDenominations } from "./miniAppContent";
-import { getAdminBasePath, resolveAdminPath } from "./miniAppRouting";
+import { VOUCHER_TYPES } from "@open-voucher/backend/src/lib/constants";
 import {
 	formatMoney,
 	type Region,
 	type RegionalProfile,
-} from "./regionalConfig";
+} from "@open-voucher/backend/src/lib/regionalConfig";
+import { formatVoucherValue, getOfferedDenominations } from "./miniAppContent";
+import { getAdminBasePath, resolveAdminPath } from "./routing";
 
 export type AdminCapabilities = {
 	readonly retailerChecks: boolean;
@@ -20,9 +20,9 @@ export function getAdminCapabilities(region: Region): AdminCapabilities {
 }
 
 export function getAdminInventoryDenominations(
-	profile: RegionalProfile,
+	_profile: RegionalProfile,
 ): readonly string[] {
-	return getOfferedDenominations(profile);
+	return getOfferedDenominations();
 }
 
 export function getAdminVoucherValue(

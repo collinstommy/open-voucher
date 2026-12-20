@@ -4,10 +4,7 @@ import {
 	getAdminInventoryDenominations,
 	getAdminVoucherValue,
 } from "@/lib/convexConfig";
-import {
-	getAdminBasePath,
-	getRouteTargetKey,
-} from "@open-voucher/backend/src/lib/miniAppRouting";
+import { getAdminBasePath, getRouteTargetKey } from "@/lib/routing";
 import { REGIONAL_PROFILES } from "@open-voucher/backend/src/lib/regionalConfig";
 
 export function useAdminTarget() {

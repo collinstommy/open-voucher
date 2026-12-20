@@ -1,7 +1,7 @@
 import { AppHeader } from "@/components/mini-app/AppHeader";
 import { useMiniAppRoute } from "@/components/mini-app/MiniAppRouteContext";
 import { api } from "@open-voucher/backend/convex/_generated/api";
-import { getMiniAppAvailability } from "@open-voucher/backend/src/lib/miniAppContent";
+import { getMiniAppAvailability } from "@/lib/miniAppContent";
 import { useQuery } from "convex/react";
 
 const statusStyles = {

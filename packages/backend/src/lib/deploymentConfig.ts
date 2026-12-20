@@ -4,11 +4,9 @@ import {
 	resolveJwtJwksForDeployment,
 } from "./jwtConfig";
 import {
-	type DeploymentTarget,
 	type Environment,
 	type Region,
 	type ResolvedDeployment,
-	type ResolveDeploymentInput,
 	resolveDeployment,
 } from "./regionalConfig";
 
@@ -25,8 +23,7 @@ export type RuntimeDeploymentEnv = Readonly<
 	Record<string, string | null | undefined>
 >;
 
-// One source of truth for deployment names and endpoints. Keep production and
-// development targets separate so no region can silently fall back to another.
+// Single source of truth for deployment names and endpoints.
 export const DEPLOYMENT_ENDPOINTS = {
 	ie: {
 		development: {
@@ -60,6 +57,11 @@ export const DEPLOYMENT_ENDPOINTS = {
 } as const satisfies Readonly<
 	Record<Region, Readonly<Record<Environment, DeploymentEndpoints | null>>>
 >;
+
+export type ResolveDeploymentInput = {
+	readonly region?: string | null;
+	readonly environment?: string | null;
+};
 
 function endpointsForDeployment(
 	deployment: Pick<ResolvedDeployment, "region" | "environment">,
@@ -123,8 +125,7 @@ function assertRuntimeDeploymentUrls(
 export function resolveDeploymentEndpoints(
 	input: ResolveDeploymentInput = {},
 ): DeploymentEndpoints {
-	const deployment = resolveDeployment(input);
-	return endpointsForDeployment(deployment);
+	return endpointsForDeployment(resolveDeployment(input));
 }
 
 export function resolveRuntimeDeployment(
@@ -134,30 +135,8 @@ export function resolveRuntimeDeployment(
 		region: env.REGION,
 		environment: resolveRuntimeEnvironment(env),
 	});
-	const endpoints = endpointsForDeployment(deployment);
-	assertRuntimeDeploymentUrls(endpoints, env);
+	assertRuntimeDeploymentUrls(endpointsForDeployment(deployment), env);
 	return deployment;
-}
-
-export function resolveRuntimeDeploymentForTarget(
-	target: DeploymentTarget,
-	env: RuntimeDeploymentEnv = process.env,
-): ResolvedDeployment {
-	const deployment = resolveDeployment({
-		region: env.REGION,
-		environment: resolveRuntimeEnvironment(env),
-		target,
-	});
-	const endpoints = endpointsForDeployment(deployment);
-	assertRuntimeDeploymentUrls(endpoints, env);
-	return deployment;
-}
-
-export function resolveRuntimeDeploymentEndpoints(
-	env: RuntimeDeploymentEnv = process.env,
-): DeploymentEndpoints {
-	const deployment = resolveRuntimeDeployment(env);
-	return endpointsForDeployment(deployment);
 }
 
 export function resolveAuthConfig(
@@ -175,7 +154,5 @@ export function assertTokenClaimsMatchRuntimeDeployment(
 	},
 	env: RuntimeDeploymentEnv = process.env,
 ): void {
-	// Validate target and Convex URLs before any legacy-claim allowance.
-	const deployment = resolveRuntimeDeployment(env);
-	assertTokenMatchesDeployment(claims, deployment);
+	assertTokenMatchesDeployment(claims, resolveRuntimeDeployment(env));
 }

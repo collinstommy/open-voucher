@@ -5,16 +5,13 @@ import {
 	type RuntimeDeploymentEnv,
 } from "./deploymentConfig";
 import {
-	assertTokenMatchesDeployment,
 	JWT_ALGORITHM,
 	JWT_AUDIENCE,
 	JWT_ISSUER,
 	JWT_PRIVATE_KEY_ENV,
-	parseJwtJwks,
 	resolveJwtJwksForDeployment,
 	resolveJwtKid,
 } from "./jwtConfig";
-import type { DeploymentTarget } from "./regionalConfig";
 
 export const JWT_EXPIRY = "30d";
 
@@ -48,27 +45,4 @@ export async function issueJwt(
 		.setIssuedAt()
 		.setExpirationTime(JWT_EXPIRY)
 		.sign(privateKey);
-}
-
-export async function verifyJwt(
-	token: string,
-	options: {
-		readonly jwks: string;
-		readonly target: DeploymentTarget;
-		readonly currentDate?: Date;
-	},
-): Promise<jose.JWTPayload> {
-	const keySet = jose.createLocalJWKSet(
-		parseJwtJwks(options.jwks) as unknown as Parameters<
-			typeof jose.createLocalJWKSet
-		>[0],
-	);
-	const { payload } = await jose.jwtVerify(token, keySet, {
-		issuer: JWT_ISSUER,
-		audience: JWT_AUDIENCE,
-		algorithms: [JWT_ALGORITHM],
-		currentDate: options.currentDate,
-	});
-	assertTokenMatchesDeployment(payload, options.target);
-	return payload;
 }

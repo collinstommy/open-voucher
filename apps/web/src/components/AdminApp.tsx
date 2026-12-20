@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
 import { useAdminTarget } from "@/hooks/useAdminTarget";
-import { getRegionDisplayName } from "@open-voucher/backend/src/lib/miniAppContent";
+import { getRegionDisplayName } from "@/lib/miniAppContent";
 
 interface AdminAppProps {
 	children: React.ReactNode;

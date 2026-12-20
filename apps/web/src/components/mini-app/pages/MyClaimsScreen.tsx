@@ -6,7 +6,7 @@ import {
 	getReturnClaimPrompt,
 	getVoucherImageAlt,
 	getVoucherTitle,
-} from "@open-voucher/backend/src/lib/miniAppContent";
+} from "@/lib/miniAppContent";
 import { useMutation, useQuery } from "convex/react";
 import dayjs from "dayjs";
 

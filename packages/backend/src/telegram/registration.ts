@@ -3,7 +3,10 @@ import {
 	resolveRuntimeDeployment,
 	type RuntimeDeploymentEnv,
 } from "../lib/deploymentConfig";
-import { REGIONAL_PROFILES, type ResolvedDeployment } from "../lib/regionalConfig";
+import {
+	REGIONAL_PROFILES,
+	type ResolvedDeployment,
+} from "../lib/regionalConfig";
 import { telegramApiUrl } from "./botAdapter";
 import { getMiniAppUrl } from "./regional";
 
@@ -147,11 +150,14 @@ export function resolveExpectedTelegramBotUsername(options: {
 	const configuredUsername = explicit || env.TELEGRAM_BOT_USERNAME?.trim();
 	if (configuredUsername) {
 		const username = normalizeTelegramBotUsername(configuredUsername);
-		if (Object.values(REGIONAL_PROFILES).some(profile =>
-			Object.values(profile.botHandles).some(handle =>
-				handle?.toLowerCase() === username.toLowerCase()
+		if (
+			Object.values(REGIONAL_PROFILES).some((profile) =>
+				Object.values(profile.botHandles).some(
+					(handle) => handle?.toLowerCase() === username.toLowerCase(),
+				),
 			)
-		)) throw new Error("Telegram bot belongs to another deployment.");
+		)
+			throw new Error("Telegram bot belongs to another deployment.");
 		return username;
 	}
 

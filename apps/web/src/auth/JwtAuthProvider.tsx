@@ -14,7 +14,7 @@ import {
 	clearStoredJwt,
 	writeStoredJwt,
 } from "./jwtStorage";
-import { validateJwtForTarget } from "@open-voucher/backend/src/lib/authSession";
+import { validateJwtForTarget } from "@/lib/authSession";
 import {
 	getActiveDeploymentTarget,
 	type DeploymentTarget,
@@ -84,11 +84,7 @@ export function JwtAuthProvider({
 		if (session.targetKey !== activeKey) {
 			setSession({ targetKey: activeKey, jwt: readStoredJwt(target) });
 		}
-	}, [
-		activeKey,
-		session.targetKey,
-		target,
-	]);
+	}, [activeKey, session.targetKey, target]);
 
 	const setJwt = useCallback(
 		(value: string | null) => {

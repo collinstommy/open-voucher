@@ -68,9 +68,7 @@ export default defineSchema({
 			v.literal("0"),
 		),
 		// Optional so historical Irish vouchers without a recorded currency stay readable.
-		// New uploads are only stored after the observed currency is validated.
 		currency: v.optional(v.union(v.literal("EUR"), v.literal("GBP"))),
-		spend: v.optional(v.number()),
 		status: v.union(
 			v.literal("processing"),
 			v.literal("available"),
@@ -109,10 +107,6 @@ export default defineSchema({
 		uploaderId: v.id("users"),
 		reason: v.string(),
 		replacementVoucherId: v.optional(v.id("vouchers")),
-		settlement: v.optional(
-			v.union(v.literal("refunded"), v.literal("replaced")),
-		),
-		settledAt: v.optional(v.number()),
 		createdAt: v.number(),
 		outcome: v.optional(reportOutcome),
 		resolvedAt: v.optional(v.number()),
@@ -157,9 +151,6 @@ export default defineSchema({
 		// OCR data (partial/missing for system errors)
 		rawOcrResponse: v.optional(v.string()),
 		extractedType: v.optional(v.string()),
-		extractedCurrency: v.optional(v.string()),
-		extractedSpend: v.optional(v.number()),
-		extractedRegionRestriction: v.optional(v.string()),
 		extractedBarcode: v.optional(v.string()),
 		extractedExpiryDate: v.optional(v.string()),
 		extractedValidFrom: v.optional(v.string()),

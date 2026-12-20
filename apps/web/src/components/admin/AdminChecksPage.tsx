@@ -28,7 +28,7 @@ function statusClass(status: string) {
 
 export function AdminChecksPage() {
 	const { token } = useAdminAuth();
-	const { target, capabilities, formatVoucherValue } = useAdminTarget();
+	const { capabilities, formatVoucherValue, basePath } = useAdminTarget();
 	const { results, status, loadMore } = usePaginatedQuery(
 		api.dunnesVoucherDetails.listVoucherChecks,
 		token && capabilities.retailerChecks ? { token } : "skip",
@@ -106,11 +106,7 @@ export function AdminChecksPage() {
 										<p className="vuploader">
 											Checked by{" "}
 											<Link
-												to={
-													target.region === "ni"
-														? "/ni/admin/users/$userId"
-														: "/admin/users/$userId"
-												}
+												to={`${basePath}/users/$userId`}
 												params={{ userId: check.userId }}
 											>
 												<b>{check.userFirstName || check.userId}</b>

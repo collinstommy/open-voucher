@@ -1,4 +1,7 @@
-import type { DeploymentTarget, Environment } from "./regionalConfig";
+import type {
+	DeploymentTarget,
+	Environment,
+} from "@open-voucher/backend/src/lib/regionalConfig";
 
 export interface SessionStorage {
 	getItem(key: string): string | null;
@@ -23,14 +26,6 @@ export function getJwtStorageKey(target: DeploymentTarget): string {
 
 export function getAdminStorageKey(target: DeploymentTarget): string {
 	return `admin-token-${target.region}-${target.environment}`;
-}
-
-export function getLegacyJwtStorageKey(environment: Environment): string {
-	return `jwt-${environment === "development" ? "dev" : "prod"}`;
-}
-
-export function getLegacyAdminStorageKey(environment: Environment): string {
-	return `admin-token-${environment === "development" ? "dev" : "prod"}`;
 }
 
 export function parseJwtClaims(token: string): JwtSessionClaims | null {
@@ -72,10 +67,12 @@ export function validateJwtForTarget(
 	if (claims.exp * 1000 <= now) {
 		return { ok: false, reason: "Session token expired" };
 	}
-
 	if (target.region === "ni") {
 		if (claims.region !== "ni") {
-			return { ok: false, reason: 'Session token is not for the "ni" region' };
+			return {
+				ok: false,
+				reason: 'Session token is not for the "ni" region',
+			};
 		}
 		if (claims.environment !== target.environment) {
 			return {
@@ -83,21 +80,23 @@ export function validateJwtForTarget(
 				reason: `Session token is not for the "${target.environment}" environment`,
 			};
 		}
-	} else {
-		if (claims.region !== undefined && claims.region !== "ie") {
-			return { ok: false, reason: 'Session token is not for the "ie" region' };
-		}
-		if (
-			claims.environment !== undefined &&
-			claims.environment !== target.environment
-		) {
-			return {
-				ok: false,
-				reason: `Session token is not for the "${target.environment}" environment`,
-			};
-		}
+		return { ok: true, claims };
 	}
-
+	if (claims.region !== undefined && claims.region !== "ie") {
+		return {
+			ok: false,
+			reason: 'Session token is not for the "ie" region',
+		};
+	}
+	if (
+		claims.environment !== undefined &&
+		claims.environment !== target.environment
+	) {
+		return {
+			ok: false,
+			reason: `Session token is not for the "${target.environment}" environment`,
+		};
+	}
 	return { ok: true, claims };
 }
 
@@ -108,24 +107,9 @@ export function readStoredJwtToken(
 ): string | null {
 	const key = getJwtStorageKey(target);
 	const stored = storage.getItem(key);
-	if (stored !== null) {
-		if (validateJwtForTarget(stored, target, now).ok) return stored;
-		storage.removeItem(key);
-		return null;
-	}
-
-	// Only IE may inherit the pre-region storage key. NI never reads it.
-	if (target.region !== "ie") return null;
-	const legacyKey = getLegacyJwtStorageKey(target.environment);
-	const legacy = storage.getItem(legacyKey);
-	if (legacy === null) return null;
-
-	if (validateJwtForTarget(legacy, target, now).ok) {
-		storage.setItem(key, legacy);
-		storage.removeItem(legacyKey);
-		return legacy;
-	}
-	storage.removeItem(legacyKey);
+	if (stored === null) return null;
+	if (validateJwtForTarget(stored, target, now).ok) return stored;
+	storage.removeItem(key);
 	return null;
 }
 
@@ -150,26 +134,13 @@ export function clearStoredJwtToken(
 	target: DeploymentTarget,
 ): void {
 	storage.removeItem(getJwtStorageKey(target));
-	if (target.region === "ie") {
-		storage.removeItem(getLegacyJwtStorageKey(target.environment));
-	}
 }
 
 export function readStoredAdminToken(
 	storage: SessionStorage,
 	target: DeploymentTarget,
 ): string | null {
-	const key = getAdminStorageKey(target);
-	const stored = storage.getItem(key);
-	if (stored !== null) return stored;
-
-	if (target.region !== "ie") return null;
-	const legacyKey = getLegacyAdminStorageKey(target.environment);
-	const legacy = storage.getItem(legacyKey);
-	if (legacy === null) return null;
-	storage.setItem(key, legacy);
-	storage.removeItem(legacyKey);
-	return legacy;
+	return storage.getItem(getAdminStorageKey(target));
 }
 
 export function writeStoredAdminToken(
@@ -185,7 +156,6 @@ export function clearStoredAdminToken(
 	target: DeploymentTarget,
 ): void {
 	storage.removeItem(getAdminStorageKey(target));
-	if (target.region === "ie") {
-		storage.removeItem(getLegacyAdminStorageKey(target.environment));
-	}
 }
+
+export type { Environment };

@@ -2,9 +2,7 @@ import type { Id } from "../../../convex/_generated/dataModel";
 
 export interface MockGeminiParams {
 	type: number;
-	spend?: number | null;
 	currency?: string | null;
-	regionRestriction?: string | null;
 	validFromDay?: number | null;
 	validFromMonth?: number | null;
 	expiryDate?: string | null;
@@ -18,9 +16,7 @@ export interface MockGeminiParams {
 export function mockGeminiResponse(params: MockGeminiParams) {
 	const {
 		type,
-		spend = null,
-		currency = null,
-		regionRestriction = "NONE",
+		currency = "EUR",
 		validFromDay = null,
 		validFromMonth = null,
 		expiryDate = null,
@@ -47,9 +43,7 @@ export function mockGeminiResponse(params: MockGeminiParams) {
 						{
 							text: JSON.stringify({
 								type,
-								spend,
 								currency,
-								regionRestriction,
 								validFromDay,
 								validFromMonth,
 								expiryDay: parsedExpiryDay,
@@ -205,9 +199,8 @@ export async function createUser(
 
 export interface CreateVoucherParams {
 	type: string;
-	uploaderId: Id<"users">;
 	currency?: "EUR" | "GBP";
-	spend?: number;
+	uploaderId: Id<"users">;
 	status?:
 		| "available"
 		| "claimed"
@@ -233,7 +226,6 @@ export async function createVoucher(
 		return await ctx.db.insert("vouchers", {
 			type: params.type,
 			currency: params.currency,
-			spend: params.spend,
 			status: params.status ?? "available",
 			imageStorageId:
 				params.imageStorageId ?? (await ctx.storage.store(new Blob(["test"]))),

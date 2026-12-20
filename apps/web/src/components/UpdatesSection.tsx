@@ -11,7 +11,7 @@ const UPDATES: UpdateEntry[] = [
 	{
 		date: "Dec 20, 2026",
 		title: "Northern Ireland support",
-		body: 'Open Vouchers is now available in Northern Ireland. Use the Northern Ireland bot to upload and claim Dunnes vouchers in pounds sterling, with your own separate coin balance and voucher pool.',
+		body: "Open Vouchers is now available in Northern Ireland. Use the Northern Ireland bot to upload and claim Dunnes vouchers in pounds sterling, with your own separate coin balance and voucher pool.",
 	},
 	{
 		date: "Jul 20, 2026",
@@ -43,10 +43,10 @@ const UPDATES: UpdateEntry[] = [
 		title: "The Mini App is here",
 		body: (
 			<>
-				Tap <strong>Menu</strong> in the bot to open the new account hub.
-				Check your coin balance, browse available vouchers, review claims
-				and transactions, read the FAQ or send feedback, all without
-				leaving Telegram.
+				Tap <strong>Menu</strong> in the bot to open the new account hub. Check
+				your coin balance, browse available vouchers, review claims and
+				transactions, read the FAQ or send feedback, all without leaving
+				Telegram.
 			</>
 		),
 	},
@@ -60,9 +60,9 @@ const UPDATES: UpdateEntry[] = [
 		title: "Added support for Three+ vouchers",
 		body: (
 			<>
-				The bot now accepts <strong>Three+</strong> vouchers (€5 off €25 /
-				£5 off £25) from Three. You can upload and claim them just like
-				Dunnes vouchers.
+				The bot now accepts <strong>Three+</strong> vouchers (€5 off €25 / £5
+				off £25) from Three. You can upload and claim them just like Dunnes
+				vouchers.
 			</>
 		),
 	},
@@ -89,15 +89,10 @@ export default function UpdatesSection({
 			<div className="container mx-auto px-6">
 				<div className="max-w-3xl mx-auto">
 					<div className="text-center mb-8">
-						<h2
-							id="updates"
-							className="text-3xl font-bold text-gray-900"
-						>
+						<h2 id="updates" className="text-3xl font-bold text-gray-900">
 							What&apos;s New
 						</h2>
-						<p className="text-gray-500 mt-2">
-							Latest updates and features.
-						</p>
+						<p className="text-gray-500 mt-2">Latest updates and features.</p>
 					</div>
 
 					<div className="space-y-3">

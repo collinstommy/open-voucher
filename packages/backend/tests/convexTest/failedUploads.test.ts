@@ -48,9 +48,6 @@ function setupFetchMock(geminiScenario: OCRSenario = "valid_10") {
 	const scenarios = {
 		valid_10: mockGeminiResponse({
 			type: 10,
-			spend: 50,
-			currency: "EUR",
-			regionRestriction: "NONE",
 			validFromDay,
 			validFromMonth,
 			expiryDate: futureDateStr,
@@ -58,9 +55,6 @@ function setupFetchMock(geminiScenario: OCRSenario = "valid_10") {
 		}),
 		expired: mockGeminiResponse({
 			type: 10,
-			spend: 50,
-			currency: "EUR",
-			regionRestriction: "NONE",
 			validFromDay,
 			validFromMonth,
 			expiryDate: pastDateStr,
@@ -68,9 +62,6 @@ function setupFetchMock(geminiScenario: OCRSenario = "valid_10") {
 		}),
 		invalid_type: mockGeminiResponse({
 			type: 0,
-			spend: 50,
-			currency: "EUR",
-			regionRestriction: "NONE",
 			validFromDay,
 			validFromMonth,
 			expiryDate: futureDateStr,
@@ -78,9 +69,6 @@ function setupFetchMock(geminiScenario: OCRSenario = "valid_10") {
 		}),
 		missing_valid_from: mockGeminiResponse({
 			type: 10,
-			spend: 50,
-			currency: "EUR",
-			regionRestriction: "NONE",
 			validFromDay: null,
 			validFromMonth: null,
 			expiryDate: futureDateStr,
@@ -88,9 +76,6 @@ function setupFetchMock(geminiScenario: OCRSenario = "valid_10") {
 		}),
 		missing_expiry: mockGeminiResponse({
 			type: 10,
-			spend: 50,
-			currency: "EUR",
-			regionRestriction: "NONE",
 			validFromDay,
 			validFromMonth,
 			expiryDate: null,
@@ -98,9 +83,6 @@ function setupFetchMock(geminiScenario: OCRSenario = "valid_10") {
 		}),
 		missing_barcode: mockGeminiResponse({
 			type: 10,
-			spend: 50,
-			currency: "EUR",
-			regionRestriction: "NONE",
 			validFromDay,
 			validFromMonth,
 			expiryDate: futureDateStr,
@@ -108,9 +90,6 @@ function setupFetchMock(geminiScenario: OCRSenario = "valid_10") {
 		}),
 		too_late_today: mockGeminiResponse({
 			type: 10,
-			spend: 50,
-			currency: "EUR",
-			regionRestriction: "NONE",
 			validFromDay,
 			validFromMonth,
 			expiryDate: todayDateStr,
@@ -118,9 +97,6 @@ function setupFetchMock(geminiScenario: OCRSenario = "valid_10") {
 		}),
 		three_plus: mockGeminiResponse({
 			type: 5,
-			spend: 25,
-			currency: "EUR",
-			regionRestriction: "IE",
 			validFromDay: null,
 			validFromMonth: null,
 			expiryDate: futureDateStr,

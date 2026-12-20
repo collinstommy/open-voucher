@@ -8,8 +8,8 @@ import {
 	CLAIM_COSTS,
 	UPLOAD_REWARDS,
 } from "@open-voucher/backend/src/lib/constants";
-import { getMiniAppShareOrigin } from "@open-voucher/backend/src/lib/miniAppContent";
-import { resolveWebDeployment } from "@open-voucher/backend/src/lib/webDeployment";
+import { getMiniAppShareOrigin } from "@/lib/miniAppContent";
+import { resolveWebDeployment } from "@/lib/webDeployment";
 
 const names = { ie: "Ireland", ni: "Northern Ireland" } satisfies Record<
 	Region,

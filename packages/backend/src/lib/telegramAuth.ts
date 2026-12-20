@@ -21,10 +21,18 @@ interface VerifyResult {
 	user: TelegramUser;
 }
 
+export type TelegramAuthErrorCode =
+	| "missing_user"
+	| "invalid_signature"
+	| "missing_signature"
+	| "expired"
+	| "invalid";
+
 interface VerifyError {
 	success: false;
 	error: string;
 	status: number;
+	code: TelegramAuthErrorCode;
 }
 
 export async function verifyTelegramInitData(
@@ -41,7 +49,12 @@ export async function verifyTelegramInitData(
 		const user = parsed.user;
 
 		if (!user) {
-			return { success: false, error: "Missing user in initData", status: 400 };
+			return {
+				success: false,
+				error: "Missing user in initData",
+				status: 400,
+				code: "missing_user",
+			};
 		}
 
 		return {
@@ -57,15 +70,30 @@ export async function verifyTelegramInitData(
 		};
 	} catch (err) {
 		if (isSignatureInvalidError(err)) {
-			return { success: false, error: "Invalid initData hash", status: 403 };
+			return {
+				success: false,
+				error: "Invalid initData hash",
+				status: 403,
+				code: "invalid_signature",
+			};
 		}
 		if (isSignatureMissingError(err)) {
-			return { success: false, error: "Missing initData hash", status: 400 };
+			return {
+				success: false,
+				error: "Missing initData hash",
+				status: 400,
+				code: "missing_signature",
+			};
 		}
 		if (isExpiredError(err) || isAuthDateInvalidError(err)) {
-			return { success: false, error: "initData expired", status: 400 };
+			return {
+				success: false,
+				error: "initData expired",
+				status: 400,
+				code: "expired",
+			};
 		}
 		const message = err instanceof Error ? err.message : "Validation failed";
-		return { success: false, error: message, status: 400 };
+		return { success: false, error: message, status: 400, code: "invalid" };
 	}
 }

@@ -3,7 +3,7 @@ import { httpAction, type ActionCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { resolveRuntimeDeployment } from "../src/lib/deploymentConfig";
 import { issueJwt } from "../src/lib/jwt";
-import { authenticateTelegramMiniApp } from "../src/lib/telegramMiniAppAuth";
+import { verifyTelegramInitData } from "../src/lib/telegramAuth";
 
 const http = httpRouter();
 
@@ -34,7 +34,10 @@ async function handleDevAuth(
 	const deployment = resolveRuntimeDeployment(process.env);
 	if (deployment.environment !== "development") {
 		return new Response(
-			JSON.stringify({ error: "Dev auth is only available in development" }),
+			JSON.stringify({
+				error: "Dev auth is only available in development",
+				code: "dev_auth_disabled",
+			}),
 			{ status: 403, headers: corsHeaders },
 		);
 	}
@@ -45,6 +48,7 @@ async function handleDevAuth(
 		return new Response(
 			JSON.stringify({
 				error: "User not found. Please start the bot first.",
+				code: "user_not_found",
 			}),
 			{ status: 404, headers: corsHeaders },
 		);
@@ -69,33 +73,46 @@ http.route({
 		try {
 			const { initData } = (await request.json()) as { initData?: string };
 			if (!initData) {
-				return new Response(JSON.stringify({ error: "Missing initData" }), {
-					status: 400,
-					headers: corsHeaders,
-				});
+				return new Response(
+					JSON.stringify({
+						error: "Missing initData",
+						code: "missing_initdata",
+					}),
+					{ status: 400, headers: corsHeaders },
+				);
 			}
 
-			const deployment = resolveRuntimeDeployment(process.env);
-			const authResult = await authenticateTelegramMiniApp({
-				initData,
-				botToken: process.env.TELEGRAM_BOT_TOKEN,
-				deployment,
-			});
+			resolveRuntimeDeployment(process.env);
+			const botToken = process.env.TELEGRAM_BOT_TOKEN?.trim();
+			if (!botToken) {
+				return new Response(
+					JSON.stringify({
+						error: "Server configuration error",
+						code: "configuration",
+					}),
+					{ status: 500, headers: corsHeaders },
+				);
+			}
+			const authResult = await verifyTelegramInitData(initData, botToken);
 			if (!authResult.success) {
-				return new Response(JSON.stringify({ error: authResult.error }), {
-					status: authResult.status,
-					headers: corsHeaders,
-				});
+				return new Response(
+					JSON.stringify({
+						error: authResult.error,
+						code: authResult.code,
+					}),
+					{ status: authResult.status, headers: corsHeaders },
+				);
 			}
 
 			const user = await ctx.runMutation(internal.auth.getUserForTelegramAuth, {
-				telegramChatId: authResult.telegramChatId,
+				telegramChatId: String(authResult.user.id),
 			});
 
 			if (!user) {
 				return new Response(
 					JSON.stringify({
 						error: "User not found. Please start the bot first.",
+						code: "user_not_found",
 					}),
 					{ status: 404, headers: corsHeaders },
 				);
@@ -110,10 +127,10 @@ http.route({
 		} catch (error) {
 			const message =
 				error instanceof Error ? error.message : "Authentication failed";
-			return new Response(JSON.stringify({ error: message }), {
-				status: 500,
-				headers: corsHeaders,
-			});
+			return new Response(
+				JSON.stringify({ error: message, code: "configuration" }),
+				{ status: 500, headers: corsHeaders },
+			);
 		}
 	}),
 });
@@ -142,10 +159,10 @@ http.route({
 		} catch (error) {
 			const message =
 				error instanceof Error ? error.message : "Dev auth failed";
-			return new Response(JSON.stringify({ error: message }), {
-				status: 500,
-				headers: corsHeaders,
-			});
+			return new Response(
+				JSON.stringify({ error: message, code: "configuration" }),
+				{ status: 500, headers: corsHeaders },
+			);
 		}
 	}),
 });
@@ -191,7 +208,11 @@ http.route({
 
 			console.log(
 				"Webhook received:",
-				body.message ? "message" : body.callback_query ? "callback_query" : "empty",
+				body.message
+					? "message"
+					: body.callback_query
+						? "callback_query"
+						: "empty",
 			);
 
 			if (body.message) {

@@ -29,8 +29,6 @@ export function resolveWebDeployment(input: {
 		return { deployment: "dev", locked: true };
 	}
 
-	// Only an explicit production build may use production during SSR. A dev
-	// server never has a production fallback.
 	if (input.isServer) {
 		return input.productionBuild
 			? { deployment: "prod", locked: false }
@@ -42,7 +40,6 @@ export function resolveWebDeployment(input: {
 		return { deployment: "dev", locked: true };
 	}
 
-	// Unknown workers/preview hosts belong to development, never production.
 	if (!PRODUCTION_HOSTNAMES.has(hostname)) {
 		return { deployment: "dev", locked: true };
 	}

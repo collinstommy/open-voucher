@@ -1,11 +1,8 @@
-import {
-	buildMiniAppHref,
-	type MiniAppHref,
-} from "@open-voucher/backend/src/lib/miniAppRouting";
+import { buildMiniAppHref, type MiniAppHref } from "@/lib/routing";
 import {
 	getAvailabilitySummary,
 	getMiniAppShareContent,
-} from "@open-voucher/backend/src/lib/miniAppContent";
+} from "@/lib/miniAppContent";
 import {
 	IE_PROFILE,
 	type Environment,

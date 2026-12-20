@@ -1,6 +1,7 @@
 import { internal } from "../../../convex/_generated/api";
 import type { ActionCtx } from "../../../convex/_generated/server";
 import type { ResolvedDeployment } from "../../../src/lib/regionalConfig";
+import { SIGNUP_BONUS } from "../../../src/lib/constants";
 import { faqMenuKeyboard, appWebAppKeyboard } from "../keyboards";
 import {
 	formatClaimDenominations,
@@ -10,13 +11,11 @@ import {
 import { on } from "../router";
 
 export async function getShareMessage(
-	ctx: ActionCtx,
+	_ctx: ActionCtx,
 	deployment: ResolvedDeployment = resolveTelegramDeployment(),
 ): Promise<string> {
-	const bonus = await ctx.runQuery(internal.settings.getSignupBonus, {});
 	const link = `🔗 Swap and share Dunnes Stores vouchers:\n${getTelegramShareUrl(deployment)}`;
-	if (bonus === 0) return link;
-	return `${link}\n\nNew members receive a <b>${bonus}-coin welcome bonus</b>.`;
+	return `${link}\n\nNew users get a <b>${SIGNUP_BONUS}-coin welcome bonus</b>!`;
 }
 
 on("help", async (c, event, bot) => {
@@ -61,7 +60,7 @@ on("help", async (c, event, bot) => {
 		case "claim": {
 			await bot.sendMessage(
 				c.chatId,
-				`💳 To claim a voucher, send ${formatClaimDenominations(c.deployment.profile)} depending on the voucher value you want.`,
+				`💳 To claim a voucher, send ${formatClaimDenominations()} depending on the voucher value you want.`,
 			);
 			break;
 		}

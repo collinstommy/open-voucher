@@ -1,6 +1,6 @@
 import { internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
-import { isVoucherEligibleInDeployment } from "../../lib/voucherCurrency";
+import { UPLOAD_REWARDS } from "../../lib/constants";
 import { on } from "../router";
 
 on("uploader_admitted", async (c, event, bot) => {
@@ -17,10 +17,7 @@ on("uploader_admitted", async (c, event, bot) => {
 		},
 	);
 
-	if (
-		!voucher ||
-		!isVoucherEligibleInDeployment(voucher, c.deployment.profile)
-	) {
+	if (!voucher) {
 		await bot.sendMessage(c.chatId, "Voucher not found.");
 		return;
 	}
@@ -32,7 +29,7 @@ on("uploader_admitted", async (c, event, bot) => {
 		return;
 	}
 
-	const reward = c.deployment.profile.coins.uploadRewards[voucher.type] ?? 0;
+	const reward = UPLOAD_REWARDS[voucher.type];
 
 	await c.ctx.runMutation(internal.vouchers.confirmUploaderUsedVoucher, {
 		uploaderId: voucher.uploaderId,
@@ -60,10 +57,7 @@ on("uploader_denied", async (c, event, bot) => {
 		},
 	);
 
-	if (
-		!uploadedVoucher ||
-		!isVoucherEligibleInDeployment(uploadedVoucher, c.deployment.profile)
-	) {
+	if (!uploadedVoucher) {
 		return;
 	}
 

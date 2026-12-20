@@ -7,7 +7,7 @@ import { useUserAuth } from "@/hooks/useUserAuth";
 import { openDiscordLink } from "@/lib/openDiscordLink";
 import { openDonateLink } from "@/lib/openDonateLink";
 import { api } from "@open-voucher/backend/convex/_generated/api";
-import { getMiniAppShareContent } from "@open-voucher/backend/src/lib/miniAppContent";
+import { getMiniAppShareContent } from "@/lib/miniAppContent";
 import { useMutation } from "convex/react";
 import { useEffect, useState } from "react";
 

@@ -20,7 +20,7 @@ function requireToken(token: string | null): string {
 
 export function AdminBannedPage() {
 	const { token } = useAdminAuth();
-	const { target } = useAdminTarget();
+	const { basePath } = useAdminTarget();
 	const convex = useConvex();
 	const queryClient = useQueryClient();
 
@@ -132,11 +132,7 @@ export function AdminBannedPage() {
 										<div className="msg-head">
 											<Link
 												className="msg-user"
-												to={
-													target.region === "ni"
-														? "/ni/admin/users/$userId"
-														: "/admin/users/$userId"
-												}
+												to={`${basePath}/users/$userId`}
 												params={{ userId: user._id }}
 											>
 												{user.firstName || user.username || "Unknown user"}
@@ -209,11 +205,7 @@ export function AdminBannedPage() {
 										<div className="msg-head">
 											<Link
 												className="msg-user"
-												to={
-													target.region === "ni"
-														? "/ni/admin/users/$userId"
-														: "/admin/users/$userId"
-												}
+												to={`${basePath}/users/$userId`}
 												params={{ userId: user._id }}
 											>
 												{user.firstName || user.username || "Unknown user"}

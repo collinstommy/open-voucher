@@ -3,12 +3,12 @@ import { useConvex } from "convex/react";
 import { useCallback, useEffect, useState } from "react";
 import { getActiveDeploymentTarget } from "@/lib/deployment";
 import { useActiveDeploymentTarget } from "@/auth/JwtAuthProvider";
-import { getRouteTargetKey } from "@open-voucher/backend/src/lib/miniAppRouting";
+import { getRouteTargetKey } from "@/lib/routing";
 import {
 	clearStoredAdminToken,
 	readStoredAdminToken,
 	writeStoredAdminToken,
-} from "@open-voucher/backend/src/lib/authSession";
+} from "@/lib/authSession";
 
 export function useAdminAuth() {
 	const convex = useConvex();

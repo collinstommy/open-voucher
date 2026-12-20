@@ -67,9 +67,6 @@ function setupFetchMock(
 	const scenarios = {
 		valid_10: mockGeminiResponse({
 			type: 10,
-			spend: 50,
-			currency: "EUR",
-			regionRestriction: "NONE",
 			validFromDay,
 			validFromMonth,
 			expiryDate: customExpiryDate || futureDateStr,
@@ -77,9 +74,6 @@ function setupFetchMock(
 		}),
 		valid_5: mockGeminiResponse({
 			type: 5,
-			spend: 25,
-			currency: "EUR",
-			regionRestriction: "NONE",
 			validFromDay,
 			validFromMonth,
 			expiryDate: customExpiryDate || futureDateStr,
@@ -87,9 +81,6 @@ function setupFetchMock(
 		}),
 		valid_20: mockGeminiResponse({
 			type: 20,
-			spend: 100,
-			currency: "EUR",
-			regionRestriction: "NONE",
 			validFromDay,
 			validFromMonth,
 			expiryDate: futureDateStr,
@@ -97,9 +88,6 @@ function setupFetchMock(
 		}),
 		expired: mockGeminiResponse({
 			type: 10,
-			spend: 50,
-			currency: "EUR",
-			regionRestriction: "NONE",
 			validFromDay,
 			validFromMonth,
 			expiryDate: pastDateStr,
@@ -107,9 +95,6 @@ function setupFetchMock(
 		}),
 		invalid_type: mockGeminiResponse({
 			type: 0,
-			spend: 50,
-			currency: "EUR",
-			regionRestriction: "NONE",
 			validFromDay,
 			validFromMonth,
 			expiryDate: futureDateStr,
@@ -117,9 +102,6 @@ function setupFetchMock(
 		}),
 		missing_valid_from: mockGeminiResponse({
 			type: 10,
-			spend: 50,
-			currency: "EUR",
-			regionRestriction: "NONE",
 			validFromDay: null,
 			validFromMonth: null,
 			expiryDate: futureDateStr,
@@ -127,9 +109,6 @@ function setupFetchMock(
 		}),
 		invalid_valid_from: mockGeminiResponse({
 			type: 10,
-			spend: 50,
-			currency: "EUR",
-			regionRestriction: "NONE",
 			validFromDay: veryOldDay,
 			validFromMonth: veryOldMonth,
 			expiryDate: expiryForOldValidFromStr,
@@ -137,9 +116,6 @@ function setupFetchMock(
 		}),
 		missing_expiry: mockGeminiResponse({
 			type: 10,
-			spend: 50,
-			currency: "EUR",
-			regionRestriction: "NONE",
 			validFromDay,
 			validFromMonth,
 			expiryDate: null,
@@ -147,9 +123,6 @@ function setupFetchMock(
 		}),
 		missing_barcode: mockGeminiResponse({
 			type: 10,
-			spend: 50,
-			currency: "EUR",
-			regionRestriction: "NONE",
 			validFromDay,
 			validFromMonth,
 			expiryDate: futureDateStr,
@@ -157,9 +130,6 @@ function setupFetchMock(
 		}),
 		too_late_today: mockGeminiResponse({
 			type: 10,
-			spend: 50,
-			currency: "EUR",
-			regionRestriction: "NONE",
 			validFromDay,
 			validFromMonth,
 			expiryDate: todayDateStr,
@@ -167,9 +137,6 @@ function setupFetchMock(
 		}),
 		three_plus: mockGeminiResponse({
 			type: 5,
-			spend: 25,
-			currency: "EUR",
-			regionRestriction: "IE",
 			validFromDay: null,
 			validFromMonth: null,
 			expiryDate: customExpiryDate || futureDateStr,
@@ -355,6 +322,7 @@ describe("Voucher Claim Flow", () => {
 		// Create an available voucher
 		await createVoucher(t, {
 			type: "10",
+			currency: "EUR",
 			uploaderId,
 			status: "available",
 		});
@@ -394,6 +362,7 @@ describe("Voucher Claim Flow", () => {
 		// Create an available voucher
 		await createVoucher(t, {
 			type: "10",
+			currency: "EUR",
 			uploaderId,
 			status: "available",
 		});
@@ -461,6 +430,7 @@ describe("Voucher Claim Flow", () => {
 
 		const voucherId = await createVoucher(t, {
 			type: "10",
+			currency: "EUR",
 			uploaderId,
 			status: "available",
 		});
@@ -646,9 +616,7 @@ describe("OCR Flow with Mocked Gemini", () => {
 			userId,
 			imageStorageId,
 			type: "10",
-			spend: 50,
 			currency: "EUR",
-			regionRestriction: "NONE",
 			expiryDate: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString(),
 			validFrom: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
 			barcode: "1234567890",
@@ -706,9 +674,7 @@ describe("OCR Flow with Mocked Gemini", () => {
 			userId,
 			imageStorageId,
 			type: "10",
-			spend: 50,
 			currency: "EUR",
-			regionRestriction: "NONE",
 			expiryDate: pastDate,
 			barcode: "1234567890",
 			rawResponse: "{}",
@@ -803,6 +769,7 @@ describe("OCR Flow with Mocked Gemini", () => {
 		// Create first voucher with the same barcode that OCR will return
 		await createVoucher(t, {
 			type: "10",
+			currency: "EUR",
 			uploaderId: userId,
 			status: "available",
 			barcodeNumber: duplicateBarcode,

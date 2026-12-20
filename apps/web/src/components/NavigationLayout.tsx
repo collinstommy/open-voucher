@@ -5,7 +5,7 @@ import { EnvironmentDropdown } from "@/components/EnvironmentDropdown";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
 import { useAdminTarget } from "@/hooks/useAdminTarget";
 import { cn } from "@/lib/utils";
-import { getRegionDisplayName } from "@open-voucher/backend/src/lib/miniAppContent";
+import { getRegionDisplayName } from "@/lib/miniAppContent";
 
 const NAV_SECTIONS = [
 	{

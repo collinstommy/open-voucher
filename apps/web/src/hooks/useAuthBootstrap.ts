@@ -1,7 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
 import { fetchJwt } from "@/auth/jwtStorage";
 import { useJwtAuth } from "@/auth/JwtAuthProvider";
+
+const useIsomorphicLayoutEffect =
+	typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 export function useAuthBootstrap() {
 	const { jwt, setJwt, target } = useJwtAuth();
@@ -14,7 +17,7 @@ export function useAuthBootstrap() {
 		staleTime: Infinity,
 	});
 
-	useEffect(() => {
+	useIsomorphicLayoutEffect(() => {
 		if (bootstrap.data) setJwt(bootstrap.data);
 	}, [bootstrap.data, setJwt]);
 

@@ -1,9 +1,7 @@
 import { v } from "convex/values";
 import { applyCoinDelta } from "../src/lib/coinLedger";
 import { CLAIM_COSTS, UPLOAD_REWARDS } from "../src/lib/constants";
-import { resolveRuntimeDeployment } from "../src/lib/deploymentConfig";
 import { recalculateReportCounts } from "../src/lib/reportCounts";
-import { isVoucherEligibleInDeployment } from "../src/lib/voucherCurrency";
 import type { Id } from "./_generated/dataModel";
 import { internalQuery } from "./_generated/server";
 import { adminMutation, adminQuery } from "./adminGuards";
@@ -77,13 +75,9 @@ export const expireVoucherAndDeductCoins = adminMutation({
 		voucherId: v.id("vouchers"),
 	},
 	handler: async (ctx, { voucherId }) => {
-		const { profile } = resolveRuntimeDeployment(process.env);
 		const voucher = await ctx.db.get(voucherId);
 		if (!voucher) {
 			throw new Error("Voucher not found");
-		}
-		if (!isVoucherEligibleInDeployment(voucher, profile)) {
-			throw new Error("Voucher does not belong to this deployment.");
 		}
 
 		if (voucher.status === "expired") {
@@ -119,13 +113,9 @@ export const removeVoucherAndReverseCoins = adminMutation({
 		voucherId: v.id("vouchers"),
 	},
 	handler: async (ctx, { voucherId }) => {
-		const { profile } = resolveRuntimeDeployment(process.env);
 		const voucher = await ctx.db.get(voucherId);
 		if (!voucher) {
 			throw new Error("Voucher not found");
-		}
-		if (!isVoucherEligibleInDeployment(voucher, profile)) {
-			throw new Error("Voucher does not belong to this deployment.");
 		}
 		if (voucher.status === "removed") {
 			throw new Error("Voucher is already removed");
@@ -186,13 +176,9 @@ export const reverseClaim = adminMutation({
 		voucherId: v.id("vouchers"),
 	},
 	handler: async (ctx, { voucherId }) => {
-		const { profile } = resolveRuntimeDeployment(process.env);
 		const voucher = await ctx.db.get(voucherId);
 		if (!voucher) {
 			throw new Error("Voucher not found");
-		}
-		if (!isVoucherEligibleInDeployment(voucher, profile)) {
-			throw new Error("Voucher does not belong to this deployment.");
 		}
 
 		if (voucher.status !== "claimed") {

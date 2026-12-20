@@ -1,37 +1,17 @@
 import { v } from "convex/values";
-import { assertSeedVoucherFieldsForRegion } from "../src/devTooling/seedFixtures";
 import { resolveRuntimeDeployment } from "../src/lib/deploymentConfig";
-import type { Region, RegionalProfile } from "../src/lib/regionalConfig";
-import type { Id } from "./_generated/dataModel";
-import {
-	internalAction,
-	internalMutation,
-	internalQuery,
-} from "./_generated/server";
+import { internalAction, internalMutation } from "./_generated/server";
 
 const DAY_MS = 86_400_000;
 
 // Seeds write arbitrary voucher rows and reset-free test users, so they must
 // never run on a production deployment (mirrors clearUserData's guard).
-function requireDevelopment(): {
-	region: Region;
-	profile: RegionalProfile;
-} {
+function requireDevelopment(): void {
 	if (process.env.ENVIRONMENT !== "development") {
 		throw new Error(
 			"devSeed is only available in development. This operation is blocked in production.",
 		);
 	}
-	const deployment = resolveRuntimeDeployment(process.env);
-	if (deployment.environment !== "development") {
-		throw new Error(
-			"devSeed is only available in development. This operation is blocked in production.",
-		);
-	}
-	return {
-		region: deployment.region,
-		profile: deployment.profile,
-	};
 }
 
 // Voucher date conventions follow storeVoucherFromOcr: expiry at 22:59 UTC on
@@ -49,8 +29,8 @@ function dayAtUtc(daysFromNow: number, hours: number, minutes: number): number {
 	);
 }
 
-// Mirrored by VALID_FROM_DAYS_BEFORE_EXPIRY in scripts/seed-voucher-image.ts so
-// the drawn voucher's "Valid ..." range matches the stored row.
+// Mirrored by VALID_FROM_DAYS_BEFORE_EXPIRY in scripts/seed-dev.ts so the drawn
+// voucher's "Valid ..." range matches the stored row.
 const DEFAULT_VALID_FROM_DAYS_BEFORE_EXPIRY = 9;
 
 // Storage writes (ctx.storage.store) are action-only in Convex; mutations
@@ -82,8 +62,6 @@ const seedVoucherSpec = v.object({
 		v.literal("expired"),
 		v.literal("invalidated"),
 	),
-	currency: v.union(v.literal("EUR"), v.literal("GBP")),
-	spend: v.number(),
 	barcode: v.string(),
 	expiryDaysFromNow: v.number(),
 	createdDaysAgo: v.number(),
@@ -97,11 +75,8 @@ export const seedDevVouchers = internalMutation({
 		vouchers: v.array(seedVoucherSpec),
 	},
 	handler: async (ctx, { chatId, vouchers }) => {
-		const { region } = requireDevelopment();
-
-		for (const spec of vouchers) {
-			assertSeedVoucherFieldsForRegion(region, spec);
-		}
+		requireDevelopment();
+		const { profile } = resolveRuntimeDeployment(process.env);
 
 		const telegramChatId = chatId ?? process.env.DEV_TELEGRAM_CHAT_ID;
 		if (!telegramChatId) {
@@ -126,8 +101,8 @@ export const seedDevVouchers = internalMutation({
 					lastActiveAt: Date.now(),
 				});
 
-		// Barcodes come from the fixed regional fixture list in
-		// src/devTooling/seedFixtures.ts. Duplicates are skipped here, and
+		// Barcodes come from the fixed list in scripts/seed-dev.ts (SEED_MIX);
+		// keep that list in sync. Duplicates are skipped here, and
 		// clearSeedVouchers deletes only explicitly listed barcodes.
 		const inserted: Array<{
 			barcode: string;
@@ -152,9 +127,8 @@ export const seedDevVouchers = internalMutation({
 				spec.validFromDaysBeforeExpiry ?? DEFAULT_VALID_FROM_DAYS_BEFORE_EXPIRY;
 			await ctx.db.insert("vouchers", {
 				type: spec.type,
+				currency: profile.currency.code,
 				status: spec.status,
-				currency: spec.currency,
-				spend: spec.spend,
 				imageStorageId: spec.imageStorageId,
 				barcodeNumber: spec.barcode,
 				expiryDate: dayAtUtc(spec.expiryDaysFromNow, 22, 59),
@@ -172,29 +146,6 @@ export const seedDevVouchers = internalMutation({
 		}
 
 		return { userId, chatId: telegramChatId, inserted, skipped };
-	},
-});
-
-export const getExistingSeedImages = internalQuery({
-	args: { barcodes: v.array(v.string()) },
-	handler: async (ctx, { barcodes }) => {
-		const existing: Array<{
-			barcodeNumber: string;
-			imageStorageId: Id<"_storage">;
-		}> = [];
-		for (const barcode of barcodes) {
-			const voucher = await ctx.db
-				.query("vouchers")
-				.withIndex("by_barcode", (q) => q.eq("barcodeNumber", barcode))
-				.first();
-			if (voucher) {
-				existing.push({
-					barcodeNumber: barcode,
-					imageStorageId: voucher.imageStorageId,
-				});
-			}
-		}
-		return existing;
 	},
 });
 

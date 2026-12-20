@@ -2,16 +2,17 @@ import { v } from "convex/values";
 import dayjs from "dayjs";
 import { firstMatchingBarcode, stripBarcodeSpaces } from "../src/lib/barcode";
 import { applyCoinDelta } from "../src/lib/coinLedger";
+import {
+	SAME_DAY_CUTOFF_HOUR,
+	UPLOAD_REWARDS,
+	VOUCHER_OFFERS,
+} from "../src/lib/constants";
 import { resolveRuntimeDeployment } from "../src/lib/deploymentConfig";
 import { callGeminiApi } from "../src/lib/gemini";
 import {
 	formatMoney,
-	getRegionalHour,
-	isEligibleOffer,
-	type Region,
-	REGIONAL_PROFILES,
+	getCurrentHour,
 	type RegionalProfile,
-	type ResolvedDeployment,
 } from "../src/lib/regionalConfig";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
@@ -114,9 +115,6 @@ type EvalResult = {
 	expectedExpiry: string;
 	actualValidFrom?: string;
 	actualExpiry?: string;
-	actualCurrency?: string;
-	actualSpend?: number;
-	actualRegionRestriction?: string;
 	error?: string;
 };
 
@@ -213,9 +211,6 @@ export const runOcrEvalsInternal = internalAction({
 						expectedExpiry: expected.expiry,
 						actualValidFrom: ocrResult.validFrom,
 						actualExpiry: ocrResult.expiryDate,
-						actualCurrency: ocrResult.currency,
-						actualSpend: ocrResult.spend,
-						actualRegionRestriction: ocrResult.regionRestriction,
 					});
 				} catch (error) {
 					results.push({
@@ -251,9 +246,6 @@ type SingleEvalResult = {
 	expectedExpiry: string;
 	actualValidFrom?: string;
 	actualExpiry?: string;
-	actualCurrency?: string;
-	actualSpend?: number;
-	actualRegionRestriction?: string;
 	error?: string;
 };
 
@@ -305,9 +297,6 @@ export const runImageOcrEval = internalAction({
 						expectedExpiry: expected.expiry,
 						actualValidFrom: ocrResult.validFrom,
 						actualExpiry: ocrResult.expiryDate,
-						actualCurrency: ocrResult.currency,
-						actualSpend: ocrResult.spend,
-						actualRegionRestriction: ocrResult.regionRestriction,
 					} as SingleEvalResult;
 				} catch (error) {
 					return {
@@ -329,32 +318,17 @@ export const runImageOcrEval = internalAction({
 
 // --- extract.ts ---
 type ObservedCurrency = "EUR" | "GBP" | "UNKNOWN";
-type ObservedRegionRestriction = "IE" | "NI" | "NONE" | "UNKNOWN";
 
 type ExtractedData = {
-	type: number | string | null;
-	spend?: number | string | null;
-	currency?: string | null;
-	regionRestriction?: string | null;
-	validFromDay?: number | null;
-	validFromMonth?: number | null;
-	expiryDay?: number | null;
-	expiryMonth?: number | null;
-	expiryYear?: number | null;
-	barcode?: string | null;
-	isThreePlus?: boolean | null;
-};
-
-type ExtractedVoucher = {
 	type: number;
-	spend: number | undefined;
-	currency: ObservedCurrency;
-	regionRestriction: ObservedRegionRestriction;
-	validFrom: string | undefined;
-	expiryDate: string | undefined;
-	barcode: string | undefined;
-	isThreePlus: boolean;
-	rawResponse: string;
+	currency?: string | null;
+	validFromDay?: number;
+	validFromMonth?: number;
+	expiryDay?: number;
+	expiryMonth?: number;
+	expiryYear?: number;
+	barcode?: string;
+	isThreePlus?: boolean;
 };
 
 type ParsedDates = {
@@ -378,55 +352,6 @@ function normalizeObservedCurrency(value: unknown): ObservedCurrency {
 	) {
 		return "GBP";
 	}
-	return "UNKNOWN";
-}
-
-function parseObservedSpend(value: unknown): number | undefined {
-	if (typeof value === "number") {
-		return Number.isFinite(value) && value > 0 ? value : undefined;
-	}
-	if (typeof value === "string") {
-		const trimmed = value.trim();
-		if (!trimmed) return undefined;
-		const numeric = Number(trimmed.replace(/^[£€]\s*/, "").replace(/,/g, ""));
-		return Number.isFinite(numeric) && numeric > 0 ? numeric : undefined;
-	}
-	return undefined;
-}
-
-function normalizeObservedRegionRestriction(
-	value: unknown,
-): ObservedRegionRestriction {
-	if (value === undefined || value === null) return "NONE";
-	if (typeof value !== "string") return "UNKNOWN";
-	const normalized = value
-		.trim()
-		.toUpperCase()
-		.replace(/[_-]+/g, " ")
-		.replace(/\s+/g, " ");
-	if (!normalized) return "NONE";
-	if (
-		normalized === "NONE" ||
-		normalized === "NO RESTRICTION" ||
-		normalized === "NOT SPECIFIED"
-	) {
-		return "NONE";
-	}
-	if (
-		["IE", "ROI", "IRELAND", "REPUBLIC OF IRELAND"].includes(normalized) ||
-		normalized.includes("REPUBLIC OF IRELAND")
-	) {
-		return "IE";
-	}
-	if (
-		["NI", "NORTHERN IRELAND", "UK", "UNITED KINGDOM", "GB"].includes(
-			normalized,
-		) ||
-		normalized.includes("NORTHERN IRELAND")
-	) {
-		return "NI";
-	}
-	if (normalized === "UNKNOWN" || normalized === "UNCLEAR") return "UNKNOWN";
 	return "UNKNOWN";
 }
 
@@ -617,7 +542,15 @@ async function extractVoucherData(
 	currentDate: string,
 	profile: RegionalProfile,
 	useOpenRouter = false,
-): Promise<ExtractedVoucher> {
+): Promise<{
+	type: number;
+	currency: ObservedCurrency;
+	validFrom: string | undefined;
+	expiryDate: string | undefined;
+	barcode: string | undefined;
+	isThreePlus: boolean;
+	rawResponse: string;
+}> {
 	const currentYear = new Date(currentDate).getFullYear();
 	const prompt = buildPrompt(currentYear, profile);
 
@@ -650,13 +583,7 @@ async function extractVoucherData(
 			const cleanedText = cleanJsonResponse(result.text);
 			const normalizedText = cleanedText.replace(/(:\s*)0+(\d)/g, "$1$2");
 			const extracted: ExtractedData = JSON.parse(normalizedText);
-			const parsedType = Number(extracted.type);
-			const type = Number.isFinite(parsedType) ? parsedType : 0;
-			const spend = parseObservedSpend(extracted.spend);
 			const currency = normalizeObservedCurrency(extracted.currency);
-			const regionRestriction = normalizeObservedRegionRestriction(
-				extracted.regionRestriction,
-			);
 
 			console.log("Extracted (raw):", extracted);
 
@@ -666,33 +593,29 @@ async function extractVoucherData(
 			);
 
 			// Retry if we got no useful data (type=0 or no expiry date)
-			if (type === 0 || !expiryDate) {
+			if (extracted.type === 0 || !expiryDate) {
 				if (attempt < 1) {
 					console.warn(
-						`Attempt ${attempt + 1} returned no valid data (type=${type}, expiryDate=${expiryDate}), retrying with Gemini 2.5 Flash...`,
+						`Attempt ${attempt + 1} returned no valid data (type=${extracted.type}, expiryDate=${expiryDate}), retrying with Gemini 2.5 Flash...`,
 					);
 					continue;
 				}
 			}
 
 			console.log("Extracted (final):", {
-				type,
-				spend,
+				type: extracted.type,
 				currency,
-				regionRestriction,
 				validFrom,
 				expiryDate,
 				barcode: extracted.barcode,
 			});
 
 			return {
-				type,
-				spend,
+				type: extracted.type,
 				currency,
-				regionRestriction,
 				validFrom,
 				expiryDate,
-				barcode: extracted.barcode ?? undefined,
+				barcode: extracted.barcode,
 				isThreePlus: extracted.isThreePlus ?? false,
 				rawResponse: result.raw,
 			};
@@ -707,9 +630,7 @@ async function extractVoucherData(
 			// gets saved to failedUploads via storeVoucherFromOcr
 			return {
 				type: 0,
-				spend: undefined,
 				currency: "UNKNOWN",
-				regionRestriction: "UNKNOWN",
 				validFrom: undefined,
 				expiryDate: undefined,
 				barcode: undefined,
@@ -722,9 +643,7 @@ async function extractVoucherData(
 	// Unreachable (the loop always returns or throws)
 	return {
 		type: 0,
-		spend: undefined,
 		currency: "UNKNOWN",
-		regionRestriction: "UNKNOWN",
 		validFrom: undefined,
 		expiryDate: undefined,
 		barcode: undefined,
@@ -734,22 +653,19 @@ async function extractVoucherData(
 }
 
 function buildPrompt(currentYear: number, profile: RegionalProfile): string {
-	const regionName = profile.region === "ni" ? "Northern Ireland" : "Ireland";
-	const expectedOffers = profile.offers
-		.map(
-			(offer) =>
-				`- ${profile.currency.symbol}${offer.discount} off ${profile.currency.symbol}${offer.threshold}`,
-		)
-		.join("\n");
-
-	return `You are analyzing an image of a Dunnes Stores voucher for ${regionName}. The expected currency for this deployment is ${profile.currency.code} (${profile.currency.symbol}).
-
-Expected offers for this deployment:
+	const symbol = profile.currency.symbol;
+	const expectedOffers = VOUCHER_OFFERS.map(
+		(offer) => `- ${symbol}${offer.discount} off ${symbol}${offer.threshold}`,
+	).join("\n");
+	return `You are analyzing an image of a Dunnes Stores voucher.
+We are ONLY looking for specific Dunnes Stores vouchers in ${profile.currency.code}. Expected offers:
 ${expectedOffers}
 
-Report what is actually printed on the voucher, even if the currency, regional wording or offer differs from the expected list above. Do NOT guess the currency or region from the barcode or any barcode prefix (for example, never assume a barcode starting with 27 identifies a region).
+Any other voucher type (e.g. "${symbol}1 off", "${symbol}3 off", product specific, or from other stores) is INVALID.
 
-Three+ vouchers say "with Three+" or "Three+" and may have only an expiry date ("valid until X"). Never infer discount, spend, currency or region from the Three+ branding. Read each printed field independently.
+Report the currency actually printed on the voucher. Do NOT assume the expected currency from the barcode or region.
+
+Three+ vouchers are special: they are issued by Three mobile and say "with Three+" or "Three+" on them. They typically only have an expiry date ("valid until X") and NO start date. These ARE valid ${symbol}5 off ${symbol}25 vouchers and should return type "5".
 
 The date on the voucher is relative to the voucher issue date of ${currentYear}.
 
@@ -760,26 +676,22 @@ The date format on the voucher can vary:
 - "Valid until 31st March 2026" means ONLY an expiry date, no start date
 
 Extract ONLY the day and month numbers from the voucher validity range:
-1. **type**: The printed discount amount as digits (for example 5, 10, or 20). If the voucher says "SAVE £10" and "When you spend £50 or more", return "10". Report the printed discount even if the spend threshold is not in the expected list above. If the discount is unreadable or this is not a general spend discount voucher, return "0".
-2. **spend**: The printed minimum spend threshold as a number (for example, "When you spend £50 or more" → 50). If there is no threshold or it is unreadable, return null.
-3. **currency**: The currency printed on the voucher: "EUR" for euro/€ vouchers, "GBP" for sterling/£ vouchers. If the currency is missing or unreadable, return "UNKNOWN". Do not assume the expected currency.
-4. **regionRestriction**: Any explicit printed regional restriction on the voucher or its footer: "IE" for Republic of Ireland/Ireland/ROI wording, "NI" for Northern Ireland (or UK wording that restricts the voucher to the UK), "NONE" if there is no explicit regional restriction, "UNKNOWN" if regional wording is present but unreadable.
-5. **validFromDay**: Day of month for the START of validity range (e.g., "Valid 30 Dec - 5 Jan" → 30, "11/02/26" → 11). If there is no start date (e.g., "valid until X"), return null.
-6. **validFromMonth**: Month number for the START of validity range (e.g., "Valid 30 Dec - 5 Jan" → 12, "11/02/26" → 2 for February). If there is no start date, return null.
-7. **expiryDay**: Day of month for the END of validity range (e.g., "Valid 30 Dec - 5 Jan" → 5, "17/02/26" → 17, "valid until 31st March" → 31)
-8. **expiryMonth**: Month number for the END of validity range (e.g., "Valid 30 Dec - 5 Jan" → 1, "17/02/26" → 2 for February, "valid until 31st March" → 3)
-9. **expiryYear**: If the image shows a full date with year (e.g., "11/02/26"), extract the full year as 2026. Otherwise leave as null.
-10. **barcode**: The number below the barcode. Never infer currency or region from the barcode.
-11. **isThreePlus**: true if this is a Three+ voucher (says "Three+" or "with Three+"), false otherwise.
+1. **Type**: The discount amount (5, 10, or 20). For example, if the voucher says "SAVE ${symbol}5" and "When you spend ${symbol}25 or more", return "5". If it is NOT one of these specific amounts, return "0".
+2. **currency**: "EUR" for euro/€ vouchers, "GBP" for sterling/£ vouchers. If missing or unreadable, return "UNKNOWN".
+3. **validFromDay**: Day of month for the START of validity range (e.g., "Valid 30 Dec - 5 Jan" → 30, "11/02/26" → 11). If there is no start date (e.g. "valid until X"), return null.
+4. **validFromMonth**: Month number for the START of validity range (e.g., "Valid 30 Dec - 5 Jan" → 12, "11/02/26" → 2 for February). If there is no start date, return null.
+5. **expiryDay**: Day of month for the END of validity range (e.g., "Valid 30 Dec - 5 Jan" → 5, "17/02/26" → 17, "valid until 31st March" → 31)
+6. **expiryMonth**: Month number for the END of validity range (e.g., "Valid 30 Dec - 5 Jan" → 1, "17/02/26" → 2 for February, "valid until 31st March" → 3)
+7. **expiryYear**: If the image shows a full date with year (e.g., "11/02/26"), extract the full year as 2026. Otherwise leave as null.
+8. **barcode**: The number below the barcode.
+9. **isThreePlus**: true if this is a Three+ voucher (says "Three+" or "with Three+"), false otherwise.
 
 Return ONLY JSON:
-{"type": "10", "spend": 50, "currency": "GBP", "regionRestriction": "NI", "validFromDay": 11, "validFromMonth": 2, "expiryDay": 17, "expiryMonth": 2, "expiryYear": 2026, "barcode": "1234567890", "isThreePlus": false}
+{"type": "10", "currency": "EUR", "validFromDay": 11, "validFromMonth": 2, "expiryDay": 17, "expiryMonth": 2, "expiryYear": 2026, "barcode": "1234567890", "isThreePlus": false}
 
 If barcode is missing: null.
 If type is unknown or invalid: "0".
-If spend is missing or unknown: null.
 If currency is missing or unknown: "UNKNOWN".
-If regionRestriction is not explicit: "NONE".
 If any date field is unknown: null.
 If the voucher only has "valid until" with no start date: set validFromDay and validFromMonth to null.`;
 }
@@ -917,19 +829,12 @@ async function storePlaceholderVoucher(
 	userId: Id<"users">,
 	imageStorageId: Id<"_storage">,
 ) {
-	const { profile } = resolveRuntimeDeployment(process.env);
-	const placeholderOffer =
-		profile.offers.find((offer) => offer.discount === 10) ?? profile.offers[0];
-	if (!placeholderOffer) {
-		throw new Error("No offer configured for dev OCR bypass");
-	}
+	const deployment = resolveRuntimeDeployment(process.env);
 	const result = await ctx.runMutation(internal.ocr.storeVoucherFromOcr, {
 		userId,
 		imageStorageId,
-		type: String(placeholderOffer.discount),
-		spend: placeholderOffer.threshold,
-		currency: profile.currency.code,
-		regionRestriction: profile.region === "ni" ? "NI" : "IE",
+		type: "10",
+		currency: deployment.profile.currency.code,
 		expiryDate: dayjs().add(14, "day").format("YYYY-MM-DD"),
 		barcode: `DEV-${imageStorageId}`,
 		isThreePlus: false,
@@ -967,9 +872,7 @@ export const processVoucherImage = internalAction({
 				userId,
 				imageStorageId,
 				type: String(extracted.type),
-				spend: extracted.spend,
 				currency: extracted.currency,
-				regionRestriction: extracted.regionRestriction,
 				validFrom: extracted.validFrom || undefined,
 				expiryDate: extracted.expiryDate || undefined,
 				barcode: extracted.barcode || undefined,
@@ -1015,11 +918,7 @@ type VoucherOcrFailureReason =
 	| "MISSING_CURRENCY"
 	| "UNKNOWN_CURRENCY"
 	| "CURRENCY_MISMATCH"
-	| "REGION_UNREADABLE"
-	| "REGION_CONFLICT"
 	| "INVALID_TYPE"
-	| "MISSING_SPEND"
-	| "INVALID_OFFER"
 	| "DUPLICATE_BARCODE"
 	| "UNKNOWN_ERROR";
 
@@ -1031,9 +930,6 @@ async function recordFailedUpload(
 	ocrData: {
 		rawResponse: string;
 		type?: string;
-		spend?: number;
-		currency?: string;
-		regionRestriction?: string;
 		barcode?: string;
 		expiryDate?: string;
 		validFrom?: string;
@@ -1046,9 +942,6 @@ async function recordFailedUpload(
 		failureReason: reason,
 		rawOcrResponse: ocrData.rawResponse,
 		extractedType: ocrData.type,
-		extractedCurrency: ocrData.currency,
-		extractedSpend: ocrData.spend,
-		extractedRegionRestriction: ocrData.regionRestriction,
 		extractedBarcode: ocrData.barcode,
 		extractedExpiryDate: ocrData.expiryDate,
 		extractedValidFrom: ocrData.validFrom,
@@ -1060,9 +953,7 @@ export const storeVoucherFromOcr = internalMutation({
 		userId: v.id("users"),
 		imageStorageId: v.id("_storage"),
 		type: v.string(),
-		spend: v.optional(v.number()),
 		currency: v.optional(v.string()),
-		regionRestriction: v.optional(v.string()),
 		validFrom: v.optional(v.string()),
 		expiryDate: v.optional(v.string()),
 		barcode: v.optional(v.string()),
@@ -1070,15 +961,11 @@ export const storeVoucherFromOcr = internalMutation({
 		rawResponse: v.string(),
 	},
 	handler: async (ctx, args) => {
-		const deployment = resolveRuntimeDeployment(process.env);
-		const { profile } = deployment;
 		const {
 			userId,
 			imageStorageId,
 			type,
-			spend,
 			currency,
-			regionRestriction: rawRegionRestriction,
 			validFrom,
 			expiryDate,
 			barcode,
@@ -1089,106 +976,43 @@ export const storeVoucherFromOcr = internalMutation({
 		if (!user) {
 			throw new Error("User not found");
 		}
-
-		const ocrData = {
-			rawResponse,
-			type,
-			spend,
-			currency,
-			regionRestriction: rawRegionRestriction,
-			barcode,
-			expiryDate,
-			validFrom,
-		};
-
-		const fail = async (
-			reason: VoucherOcrFailureReason,
-			options?: {
-				expiryDate?: number;
-				suggestOtherRegion?: Region;
-				barcode?: string;
-			},
-		) => {
+		const deployment = resolveRuntimeDeployment(process.env);
+		const { profile } = deployment;
+		const failUpload = async (reason: VoucherOcrFailureReason) => {
 			await recordFailedUpload(ctx, userId, imageStorageId, reason, {
-				...ocrData,
-				barcode: options?.barcode ?? barcode,
+				rawResponse,
+				type,
+				barcode,
+				expiryDate,
+				validFrom,
 			});
-			await sendErrorMessage(ctx, user.telegramChatId, reason, {
-				expiryDate: options?.expiryDate,
-				deployment,
-				suggestOtherRegion: options?.suggestOtherRegion,
-			});
-			return options?.expiryDate !== undefined
-				? {
-						success: false as const,
-						reason,
-						expiryDate: options.expiryDate,
-					}
-				: { success: false as const, reason };
+			await sendErrorMessage(ctx, user.telegramChatId, reason);
+			return { success: false as const, reason };
 		};
 
-		// 1. Independently validate observed currency and regional wording against
-		// the deployment's server configuration. Never infer either from barcode.
 		const rawCurrency = typeof currency === "string" ? currency.trim() : "";
+		if (!rawCurrency) return await failUpload("MISSING_CURRENCY");
 		const observedCurrency = normalizeObservedCurrency(currency);
-		if (!rawCurrency) {
-			return await fail("MISSING_CURRENCY");
-		}
-		if (observedCurrency === "UNKNOWN") {
-			return await fail("UNKNOWN_CURRENCY");
-		}
-
-		const restriction =
-			normalizeObservedRegionRestriction(rawRegionRestriction);
-		if (restriction === "UNKNOWN") {
-			return await fail("REGION_UNREADABLE");
-		}
-		const currencyRegion: Region = observedCurrency === "EUR" ? "ie" : "ni";
-		const restrictionRegion: Region | null =
-			restriction === "IE" ? "ie" : restriction === "NI" ? "ni" : null;
-		if (restrictionRegion && restrictionRegion !== currencyRegion) {
-			return await fail("REGION_CONFLICT");
-		}
+		if (observedCurrency === "UNKNOWN")
+			return await failUpload("UNKNOWN_CURRENCY");
 		if (observedCurrency !== profile.currency.code) {
-			return await fail("CURRENCY_MISMATCH", {
-				suggestOtherRegion: currencyRegion,
-			});
-		}
-
-		// 2. Validate the exact discount/spend offer pair against server config.
-		const isValidType = type === "5" || type === "10" || type === "20";
-		if (!isValidType) {
-			return await fail("INVALID_TYPE");
-		}
-		const observedSpend = parseObservedSpend(spend);
-		if (observedSpend === undefined) {
-			return await fail("MISSING_SPEND");
-		}
-		const discount = Number(type);
-		if (!isEligibleOffer(profile, { discount, threshold: observedSpend })) {
-			return await fail("INVALID_OFFER");
+			return await failUpload("CURRENCY_MISMATCH");
 		}
 
 		const oneYearAgo = Date.now() - 365 * 24 * 60 * 60 * 1000;
 		const now = dayjs();
 
-		// 3. Keep expiry validity, expiry and same-day cutoff checks.
-		const hasExpiryDate =
-			typeof expiryDate === "string" && expiryDate.trim() !== "";
-		const dayjsExpiry = hasExpiryDate ? dayjs(expiryDate) : dayjs("invalid");
-		const isExpiryDateValid =
-			hasExpiryDate &&
-			dayjsExpiry.isValid() &&
-			dayjsExpiry.valueOf() > oneYearAgo;
-		if (!isExpiryDateValid) {
-			return await fail("COULD_NOT_READ_EXPIRY_DATE");
-		}
+		// Parse and validate type
+		const isValidType = type === "5" || type === "10" || type === "20";
 
+		// Parse and validate expiry date
+		const dayjsExpiry = dayjs(expiryDate!);
+		const isExpiryDateValid =
+			expiryDate && dayjsExpiry.isValid() && dayjsExpiry.valueOf() > oneYearAgo;
 		const isAlreadyExpired = dayjsExpiry.isBefore(now, "day");
-		const regionalHour = getRegionalHour(profile, new Date());
 		const isTooLateToday =
 			dayjsExpiry.isSame(now, "day") &&
-			regionalHour >= profile.time.sameDayCutoffHour;
+			getCurrentHour() >= SAME_DAY_CUTOFF_HOUR;
 		// Store at 22:59 UTC so it displays as the correct day in both UTC+0 and UTC+1
 		const expiryDateMs = Date.UTC(
 			dayjsExpiry.year(),
@@ -1200,13 +1024,6 @@ export const storeVoucherFromOcr = internalMutation({
 			0,
 		);
 
-		if (isAlreadyExpired) {
-			return await fail("EXPIRED", { expiryDate: expiryDateMs });
-		}
-		if (isTooLateToday) {
-			return await fail("TOO_LATE_TODAY", { expiryDate: expiryDateMs });
-		}
-
 		// Parse validFrom for later validation
 		const dayjsValidFrom = dayjs(validFrom);
 		const isValidFromValid =
@@ -1214,10 +1031,96 @@ export const storeVoucherFromOcr = internalMutation({
 			dayjsValidFrom.isValid() &&
 			dayjsValidFrom.valueOf() > oneYearAgo;
 
-		// 4. Keep barcode and duplicate checks.
+		// 1. Check type validity first
+		if (!isValidType) {
+			await recordFailedUpload(ctx, userId, imageStorageId, "INVALID_TYPE", {
+				rawResponse,
+				type,
+				barcode,
+				expiryDate,
+				validFrom,
+			});
+			await sendErrorMessage(ctx, user.telegramChatId, "INVALID_TYPE");
+			return { success: false, reason: "INVALID_TYPE" };
+		}
+
+		// 2. Check expiry date validity
+		if (!isExpiryDateValid) {
+			await recordFailedUpload(
+				ctx,
+				userId,
+				imageStorageId,
+				"COULD_NOT_READ_EXPIRY_DATE",
+				{
+					rawResponse,
+					type,
+					barcode,
+					expiryDate,
+					validFrom,
+				},
+			);
+			await sendErrorMessage(
+				ctx,
+				user.telegramChatId,
+				"COULD_NOT_READ_EXPIRY_DATE",
+			);
+			return { success: false, reason: "COULD_NOT_READ_EXPIRY_DATE" };
+		}
+
+		if (isAlreadyExpired) {
+			await recordFailedUpload(ctx, userId, imageStorageId, "EXPIRED", {
+				rawResponse,
+				type,
+				barcode,
+				expiryDate,
+				validFrom,
+			});
+			await sendErrorMessage(ctx, user.telegramChatId, "EXPIRED", expiryDateMs);
+			return { success: false, reason: "EXPIRED", expiryDate: expiryDateMs };
+		}
+
+		if (isTooLateToday) {
+			await recordFailedUpload(ctx, userId, imageStorageId, "TOO_LATE_TODAY", {
+				rawResponse,
+				type,
+				barcode,
+				expiryDate,
+				validFrom,
+			});
+			await sendErrorMessage(
+				ctx,
+				user.telegramChatId,
+				"TOO_LATE_TODAY",
+				expiryDateMs,
+			);
+			return {
+				success: false,
+				reason: "TOO_LATE_TODAY",
+				expiryDate: expiryDateMs,
+			};
+		}
+
 		const barcodeNumber = barcode ? stripBarcodeSpaces(barcode) : "";
 		if (!barcodeNumber) {
-			return await fail("COULD_NOT_READ_BARCODE");
+			await recordFailedUpload(
+				ctx,
+				userId,
+				imageStorageId,
+				"COULD_NOT_READ_BARCODE",
+				{
+					rawResponse,
+					type,
+					barcode,
+					expiryDate,
+					validFrom,
+				},
+			);
+			await sendErrorMessage(
+				ctx,
+				user.telegramChatId,
+				"COULD_NOT_READ_BARCODE",
+			);
+			return { success: false, reason: "COULD_NOT_READ_BARCODE" };
 		}
 
 		const existing = await firstMatchingBarcode(barcodeNumber, (key) =>
@@ -1228,14 +1131,27 @@ export const storeVoucherFromOcr = internalMutation({
 		);
 
 		if (existing) {
-			return await fail("DUPLICATE_BARCODE", { barcode: barcodeNumber });
+			await recordFailedUpload(
+				ctx,
+				userId,
+				imageStorageId,
+				"DUPLICATE_BARCODE",
+				{
+					rawResponse,
+					type,
+					barcode: barcodeNumber,
+					expiryDate,
+					validFrom,
+				},
+			);
+			await sendErrorMessage(ctx, user.telegramChatId, "DUPLICATE_BARCODE");
+			return { success: false, reason: "DUPLICATE_BARCODE" };
 		}
 
 		const nowMs = Date.now();
 		const voucherId = await ctx.db.insert("vouchers", {
 			type,
 			currency: observedCurrency,
-			spend: observedSpend,
 			status: "available",
 			imageStorageId,
 			uploaderId: userId,
@@ -1257,7 +1173,7 @@ export const storeVoucherFromOcr = internalMutation({
 			createdAt: nowMs,
 		});
 
-		const reward = profile.coins.uploadRewards[type];
+		const reward = UPLOAD_REWARDS[type];
 		const { newBalance } = await applyCoinDelta(ctx, {
 			userId,
 			delta: reward,
@@ -1275,53 +1191,26 @@ export const storeVoucherFromOcr = internalMutation({
 		});
 
 		console.log(
-			`Voucher created: ${voucherId} (type=${type}, currency=${observedCurrency}, barcode=${barcodeNumber})`,
+			`Voucher created: ${voucherId} (type=${type}, barcode=${barcodeNumber})`,
 		);
 
-		return { success: true as const, voucherId };
+		return { success: true, voucherId };
 	},
 });
-
-function formatOfferSummary(profile: RegionalProfile): string {
-	return profile.offers
-		.map(
-			(offer) =>
-				`${formatMoney(profile, offer.discount)} off ${formatMoney(profile, offer.threshold)}`,
-		)
-		.join(", ");
-}
-
-function formatDiscountList(profile: RegionalProfile): string {
-	const discounts = Array.from(
-		new Set(profile.offers.map((offer) => offer.discount)),
-	).sort((a, b) => a - b);
-	const labels = discounts.map((discount) => formatMoney(profile, discount));
-	if (labels.length <= 1) return labels.join("");
-	if (labels.length === 2) return `${labels[0]} or ${labels[1]}`;
-	return `${labels.slice(0, -1).join(", ")}, or ${labels[labels.length - 1]}`;
-}
-
-function describeCurrency(profile: RegionalProfile): string {
-	return profile.currency.code === "EUR" ? "euro (€)" : "sterling (£)";
-}
 
 async function sendErrorMessage(
 	ctx: any,
 	chatId: string | number,
 	reason: VoucherOcrFailureReason,
-	options: {
-		deployment: ResolvedDeployment;
-		expiryDate?: number;
-		suggestOtherRegion?: Region;
-	},
+	expiryDate?: number,
 ) {
-	const { deployment, expiryDate } = options;
-	const { profile } = deployment;
+	const { profile } = resolveRuntimeDeployment(process.env);
+	const symbol = profile.currency.symbol;
 	let message = "❌ <b>Voucher Processing Failed</b>\n\n";
 
 	switch (reason) {
 		case "COULD_NOT_READ_AMOUNT":
-			message += `We couldn't determine the voucher amount. Please make sure the value is clear in the photo.`;
+			message += `We couldn't determine the voucher amount (e.g., ${formatMoney(profile, 5)}, ${formatMoney(profile, 10)}, ${formatMoney(profile, 20)}). Please make sure the value is clear in the photo.`;
 			break;
 		case "COULD_NOT_READ_EXPIRY_DATE":
 			message += `We couldn't determine the expiry date. Please make sure it's clear in the photo.`;
@@ -1331,29 +1220,10 @@ async function sendErrorMessage(
 			break;
 		case "MISSING_CURRENCY":
 		case "UNKNOWN_CURRENCY":
-			message += `We couldn't determine whether this voucher is in ${describeCurrency(profile)} or another currency. Please upload a clear photo showing the printed currency symbol.`;
+			message += `We couldn't determine the voucher currency. This bot only accepts ${profile.currency.code} vouchers. Please upload a clear photo showing the printed currency.`;
 			break;
-		case "CURRENCY_MISMATCH": {
-			message += `This voucher is not in the currency accepted by this bot. This bot only accepts ${describeCurrency(profile)} vouchers.`;
-			if (options.suggestOtherRegion) {
-				const otherProfile = REGIONAL_PROFILES[options.suggestOtherRegion];
-				const otherBotHandle = otherProfile.botHandles[deployment.environment];
-				const otherBotLabel =
-					otherProfile.region === "ni" ? "Northern Ireland bot" : "Irish bot";
-				const otherCurrency = describeCurrency(otherProfile);
-				message += otherBotHandle
-					? ` Please upload it to the ${otherBotLabel} for ${otherCurrency} vouchers: @${otherBotHandle}.`
-					: ` Please upload it to the ${otherBotLabel} for ${otherCurrency} vouchers.`;
-			}
-			break;
-		}
-		case "REGION_UNREADABLE":
-			message +=
-				"We couldn't read the regional wording on this voucher. Please upload a clear photo showing the full voucher.";
-			break;
-		case "REGION_CONFLICT":
-			message +=
-				"The currency and regional wording on this voucher conflict. Please upload a clear photo of the full voucher.";
+		case "CURRENCY_MISMATCH":
+			message += `This voucher is not in ${profile.currency.code}. This bot only accepts ${profile.currency.code} (${symbol}) vouchers.`;
 			break;
 		case "EXPIRED": {
 			const dateStr = expiryDate
@@ -1366,17 +1236,11 @@ async function sendErrorMessage(
 			const todayDateStr = expiryDate
 				? dayjs(expiryDate).format("DD-MM-YYYY")
 				: "today";
-			message += `This voucher expires ${todayDateStr}, but it's after ${profile.time.sameDayCutoffHour - 12} PM. Vouchers expiring today can only be uploaded before ${profile.time.sameDayCutoffHour - 12} PM.`;
+			message += `This voucher expires ${todayDateStr}, but it's after ${SAME_DAY_CUTOFF_HOUR - 12} PM. Vouchers expiring today can only be uploaded before ${SAME_DAY_CUTOFF_HOUR - 12} PM.`;
 			break;
 		}
 		case "INVALID_TYPE":
-			message += `This voucher does not appear to be a valid ${formatDiscountList(profile)} Dunnes voucher. We only accept these specific general spend vouchers.`;
-			break;
-		case "MISSING_SPEND":
-			message += `We couldn't determine the qualifying spend amount. This bot accepts: ${formatOfferSummary(profile)}.`;
-			break;
-		case "INVALID_OFFER":
-			message += `This voucher offer is not accepted by this bot. Accepted offers: ${formatOfferSummary(profile)}.`;
+			message += `This voucher does not appear to be a valid ${formatMoney(profile, 5)}, ${formatMoney(profile, 10)}, or ${formatMoney(profile, 20)} Dunnes voucher. We only accept these specific general spend vouchers.`;
 			break;
 		case "DUPLICATE_BARCODE":
 			message +=

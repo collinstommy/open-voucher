@@ -104,7 +104,12 @@ export function parseCallbackData(data: string): CallbackEvent | null {
 }
 
 export function reportData(
-	kind: "report_init" | "report_confirm" | "report_replacement_yes" | "report_replacement_no" | "report_cancel",
+	kind:
+		| "report_init"
+		| "report_confirm"
+		| "report_replacement_yes"
+		| "report_replacement_no"
+		| "report_cancel",
 	voucherId: string,
 ): string {
 	return JSON.stringify({ k: CALLBACK_KINDS[kind], v: voucherId });

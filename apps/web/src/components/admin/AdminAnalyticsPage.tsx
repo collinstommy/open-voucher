@@ -103,7 +103,7 @@ function BarList({
 
 export function AdminAnalyticsPage() {
 	const { token } = useAdminAuth();
-	const { profile, target } = useAdminTarget();
+	const { profile, basePath } = useAdminTarget();
 	const intentLabels = useMemo(() => getAdminIntentLabels(profile), [profile]);
 	const [sinceDays, setSinceDays] = useState<"all" | "30">("30");
 	const since = useMemo(
@@ -312,11 +312,7 @@ export function AdminAnalyticsPage() {
 											{item.user?.id ? (
 												<Link
 													className="msg-user"
-													to={
-														target.region === "ni"
-															? "/ni/admin/users/$userId"
-															: "/admin/users/$userId"
-													}
+													to={`${basePath}/users/$userId`}
 													params={{ userId: item.user.id }}
 												>
 													{item.user.username ||
