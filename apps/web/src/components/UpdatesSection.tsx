@@ -9,6 +9,11 @@ type UpdateEntry = {
 
 const UPDATES: UpdateEntry[] = [
 	{
+		date: "Dec 20, 2026",
+		title: "Northern Ireland support",
+		body: 'Open Vouchers is now available in Northern Ireland. Use the Northern Ireland bot to upload and claim Dunnes vouchers in pounds sterling, with your own separate coin balance and voucher pool.',
+	},
+	{
 		date: "Jul 20, 2026",
 		title: "The bot understands plain messages",
 		body: 'No need to memorise commands. Type "balance" or "I want to return a voucher" and the bot replies with the answer, plus a button that takes you to the right screen in the Mini App.',
@@ -55,9 +60,9 @@ const UPDATES: UpdateEntry[] = [
 		title: "Added support for Three+ vouchers",
 		body: (
 			<>
-				The bot now accepts <strong>Three+</strong> vouchers (€5 off €25)
-				from Three. You can upload and claim them just like Dunnes
-				vouchers.
+				The bot now accepts <strong>Three+</strong> vouchers (€5 off €25 /
+				£5 off £25) from Three. You can upload and claim them just like
+				Dunnes vouchers.
 			</>
 		),
 	},

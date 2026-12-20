@@ -19,16 +19,17 @@ export const LANDING_FAQ_ITEMS: FaqItem[] = [
 		a: (
 			<>
 				<p className="mb-4">
-					You might notice that a <strong>€10 off €50</strong> voucher is worth
-					more coins than a <strong>€20 off €100</strong> voucher, and a{" "}
-					<strong>€5 off €25</strong> voucher is worth even more. This is
-					intentional!
+					You might notice that a <strong>€10 off €50 / £10 off £50</strong>{" "}
+					voucher is worth more coins than a{" "}
+					<strong>€20 off €100 / £20 off £100</strong> voucher, and a{" "}
+					<strong>€5 off €25 / £5 off £25</strong> voucher is worth even more.
+					This is intentional!
 				</p>
 				<ul className="list-disc list-inside space-y-2">
 					<li>
-						<strong>More Flexible:</strong> It&apos;s easier to spend €50 than
-						€100. Two €10 vouchers (split over two shops) are often more useful
-						than one single €20 voucher.
+						<strong>More Flexible:</strong> It&apos;s easier to spend €50/£50
+						than €100/£100. Two €10/£10 vouchers (split over two shops) are
+						often more useful than one single €20/£20 voucher.
 					</li>
 					<li>
 						<strong>Higher Demand:</strong> Smaller vouchers are requested more
@@ -56,7 +57,7 @@ export const LANDING_FAQ_ITEMS: FaqItem[] = [
 	{
 		id: "how-do-i-know-pool-availability",
 		q: "How do I know if there are enough vouchers in the pool?",
-		a: "Check voucher availability in the Mini App before claiming. The pool typically has plenty of €5 and €10 vouchers available.",
+		a: "Check voucher availability in the Mini App before claiming. The pool typically has plenty of €5/£5 and €10/£10 vouchers available.",
 	},
 	{
 		id: "can-i-upload-vouchers-expiring-today",

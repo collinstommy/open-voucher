@@ -6,7 +6,6 @@ export default function LandingNav() {
 		<nav className="bg-gray-900 py-4">
 			<div className="container mx-auto px-6 flex justify-between items-center">
 				<Link to="/" className="flex items-center gap-2">
-					<span className="text-2xl">🛒</span>
 					<span className="font-bold text-xl tracking-tight text-white">
 						Open Vouchers
 					</span>

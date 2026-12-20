@@ -15,7 +15,7 @@ export const Route = createFileRoute("/")({
 			{
 				name: "description",
 				content:
-					"The smart, community-run way to manage Dunnes Stores vouchers. Bank unused vouchers to earn coins, and swap them for the exact €5, €10 or €20 voucher you need.",
+					"The smart, community-run way to manage Dunnes Stores vouchers. Bank unused vouchers to earn coins, and swap them for the exact €5/£5, €10/£10 or €20/£20 voucher you need.",
 			},
 			{ property: "og:type", content: "website" },
 			{ property: "og:url", content: "https://openvouchers.org/" },
@@ -26,7 +26,7 @@ export const Route = createFileRoute("/")({
 			{
 				property: "og:description",
 				content:
-					"The smart, community-run way to manage Dunnes Stores vouchers. Bank unused vouchers to earn coins, and swap them for the exact €5, €10 or €20 voucher you need.",
+					"The smart, community-run way to manage Dunnes Stores vouchers. Bank unused vouchers to earn coins, and swap them for the exact €5/£5, €10/£10 or €20/£20 voucher you need.",
 			},
 			{
 				property: "twitter:card",
@@ -43,7 +43,7 @@ export const Route = createFileRoute("/")({
 			{
 				property: "twitter:description",
 				content:
-					"The smart, community-run way to manage Dunnes Stores vouchers. Bank unused vouchers to earn coins, and swap them for the exact €5, €10 or €20 voucher you need.",
+					"The smart, community-run way to manage Dunnes Stores vouchers. Bank unused vouchers to earn coins, and swap them for the exact €5/£5, €10/£10 or €20/£20 voucher you need.",
 			},
 		],
 	}),

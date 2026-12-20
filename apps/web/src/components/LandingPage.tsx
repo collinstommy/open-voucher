@@ -33,19 +33,30 @@ function Hero() {
 					</h1>
 					<p className="text-lg lg:text-xl text-gray-600 mb-10 leading-relaxed">
 						The smart, community-run way to manage vouchers. Bank the
-						ones you won&apos;t use, and grab the exact €10 or €20 voucher
-						you need for your next big shop.
+						ones you won&apos;t use, and grab the exact €10/£10 or
+						€20/£20 voucher you need for your next big shop.
 					</p>
 
-					<a
-						href="https://t.me/DunnesVoucherBot"
-						target="_blank"
-						rel="noopener noreferrer"
-						className="inline-flex items-center justify-center px-8 py-4 text-lg font-bold text-white transition-all duration-200 bg-blue-600 rounded-full hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-500 focus:ring-offset-2 shadow-xl hover:shadow-2xl hover:-translate-y-1"
-					>
-						<TelegramIcon />
-						Open Bot in Telegram
-					</a>
+					<div className="flex flex-col items-center justify-center gap-4 sm:flex-row">
+						<a
+							href="https://t.me/DunnesVoucherBot"
+							target="_blank"
+							rel="noopener noreferrer"
+							className="inline-flex items-center justify-center px-8 py-4 text-lg font-bold text-white transition-all duration-200 bg-blue-600 rounded-full hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-500 focus:ring-offset-2 shadow-xl hover:shadow-2xl hover:-translate-y-1"
+						>
+							<TelegramIcon />
+							Open Ireland Bot in Telegram
+						</a>
+						<a
+							href="https://t.me/DunnesVoucherNIBot"
+							target="_blank"
+							rel="noopener noreferrer"
+							className="inline-flex items-center justify-center px-8 py-4 text-lg font-bold text-white transition-all duration-200 bg-teal-600 rounded-full hover:bg-teal-700 focus:outline-none focus:ring-4 focus:ring-teal-500 focus:ring-offset-2 shadow-xl hover:shadow-2xl hover:-translate-y-1"
+						>
+							<TelegramIcon />
+							Open Northern Ireland Bot
+						</a>
+					</div>
 					<p className="mt-4 text-sm text-gray-400">
 						Includes 10-Coin Welcome Bonus
 					</p>
@@ -86,7 +97,7 @@ function HowItWorks() {
 			icon: "🎟️",
 			color: "bg-green-100 text-green-600",
 			title: "3. Swap",
-			body: "Use your coins to grab the exact €10 or €20 voucher you need, exactly when you need it.",
+			body: "Use your coins to grab the exact €10/£10 or €20/£20 voucher you need, exactly when you need it.",
 		},
 	];
 
@@ -130,15 +141,15 @@ function HowItWorks() {
 function CoinEconomy()  {
 	const earnRows = [
 		{ label: "Join Bonus", amount: "+10 Coins" },
-		{ label: "Upload €5 Voucher", amount: "+15 Coins" },
-		{ label: "Upload €10 Voucher", amount: "+10 Coins" },
-		{ label: "Upload €20 Voucher", amount: "+5 Coins" },
+		{ label: "Upload €5/£5 Voucher", amount: "+15 Coins" },
+		{ label: "Upload €10/£10 Voucher", amount: "+10 Coins" },
+		{ label: "Upload €20/£20 Voucher", amount: "+5 Coins" },
 	];
 
 	const spendRows = [
-		{ label: "Claim €5 Voucher", amount: "-15 Coins" },
-		{ label: "Claim €10 Voucher", amount: "-10 Coins" },
-		{ label: "Claim €20 Voucher", amount: "-5 Coins" },
+		{ label: "Claim €5/£5 Voucher", amount: "-15 Coins" },
+		{ label: "Claim €10/£10 Voucher", amount: "-10 Coins" },
+		{ label: "Claim €20/£20 Voucher", amount: "-5 Coins" },
 	];
 
 	return (
