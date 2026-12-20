@@ -81,17 +81,14 @@ bun run webhooks:dev:ni
 bun run register-commands:dev:ni
 ```
 
-### Sample/Test Voucher Setup
+### Sample/Test Voucher
 
-To set up the sample voucher image shown to users:
+The onboarding sample voucher is served as a static public asset:
 
-1. Go to your [Convex Dashboard](https://dashboard.convex.dev)
-2. Upload `config/sample-voucher.png` and `config/test-voucher.png` to Storage. Note the storage IDs.
-3. Navigate to: **Functions**
-4. Run the function: `settings.setSetting`
-5. Arguments: `{"key": "sample-voucher-image", "value": "<storage-id>"}`. For NI use `sample-voucher-image-ni`.
-6. Run the function: `settings.setSetting`
-7. Arguments: `{"key": "test-voucher-image", "value": "<storage-id>"}`
+- Source: `apps/web/public/sample-voucher.png`
+- URL: `https://openvouchers.org/sample-voucher.png` (production) or `https://dev.openvouchers.org/sample-voucher.png` (development)
+
+No Convex storage or settings record is needed.
 
 ## Admin CLI Tools
 

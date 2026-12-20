@@ -10,7 +10,6 @@ import {
 } from "../lib/constants";
 import {
 	formatMoney,
-	type Region,
 	type RegionalProfile,
 	type ResolvedDeployment,
 } from "../lib/regionalConfig";
@@ -87,10 +86,6 @@ export function getTelegramShareUrl(
 	env: RuntimeDeploymentEnv = process.env,
 ): string {
 	return `${resolvePublicWebOrigin(deployment, env)}${deployment.profile.routes.telegram}`;
-}
-
-export function getSampleVoucherSettingKey(region: Region): string {
-	return region === "ni" ? "sample-voucher-image-ni" : "sample-voucher-image";
 }
 
 export function getClaimDenominations(): VoucherType[] {

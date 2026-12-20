@@ -39,7 +39,7 @@ import {
 import {
 	formatClaimDenominations,
 	formatVoucherCoinValues,
-	getSampleVoucherSettingKey,
+	getPublicWebOrigin,
 	getTelegramBotToken,
 	getWelcomeMessage,
 	resolveTelegramDeployment,
@@ -104,15 +104,8 @@ ${formatVoucherCoinValues(profile)}
 `;
 }
 
-async function getSampleVoucherImageUrl(
-	ctx: ActionCtx,
-	deployment: ResolvedDeployment,
-): Promise<string | null> {
-	const storageId = await ctx.runQuery(internal.settings.getSetting, {
-		key: getSampleVoucherSettingKey(deployment.region),
-	});
-	if (!storageId) return null;
-	return await ctx.storage.getUrl(storageId);
+function getSampleVoucherImageUrl(deployment: ResolvedDeployment): string {
+	return `${getPublicWebOrigin(deployment)}/sample-voucher.png`;
 }
 
 async function handleNewUser(
@@ -204,13 +197,11 @@ async function handleOnboardingTutorial(
 			userId: user._id,
 			step: 2,
 		});
-		const imageUrl = await getSampleVoucherImageUrl(ctx, deployment);
-		if (imageUrl) {
-			await sendTelegramPhoto(chatId, imageUrl, "Here is your sample voucher!");
-		} else {
-			console.error("Sample image not found");
-			await sendTelegramMessage(chatId, "Here is your sample voucher!");
-		}
+		await sendTelegramPhoto(
+			chatId,
+			getSampleVoucherImageUrl(deployment),
+			"Here is your sample voucher!",
+		);
 		await ctx.runMutation(internal.users.clearOnboardingTutorial, {
 			userId: user._id,
 		});
