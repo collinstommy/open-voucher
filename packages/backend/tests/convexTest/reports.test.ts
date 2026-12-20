@@ -193,6 +193,43 @@ describe("Report Flow", () => {
 		expect(result.status).toBe("reported");
 	});
 
+	test("a replacement leaves the fifth claim available but not a sixth", async () => {
+		const t = convexTest(schema, modules);
+		const uploaderId = await createUser(t, { telegramChatId: "uploader" });
+		const userId = await createUser(t, { telegramChatId: "claimer", coins: 100 });
+		const claimed = () =>
+			createVoucher(t, {
+				type: "5",
+				uploaderId,
+				status: "claimed",
+				claimerId: userId,
+				claimedAt: Date.now(),
+			});
+		const originalVoucherId = await claimed();
+		for (let i = 0; i < 3; i++) await claimed();
+		await t.mutation(internal.vouchers.reportVoucher, {
+			userId,
+			voucherId: originalVoucherId,
+		});
+		await createVoucher(t, { type: "5", uploaderId });
+		expect(
+			await t.mutation(internal.vouchers.requestReplacement, {
+				userId,
+				originalVoucherId,
+			}),
+		).toMatchObject({ status: "replaced" });
+
+		const request = () =>
+			t.mutation(internal.vouchers.requestVoucher, { userId, type: "5" });
+		await createVoucher(t, { type: "5", uploaderId });
+		await createVoucher(t, { type: "5", uploaderId });
+		expect(await request()).toMatchObject({ success: true });
+		expect(await request()).toMatchObject({
+			success: false,
+			error: expect.stringContaining("Daily Claim Limit Reached"),
+		});
+	});
+
 	test("requestReplacement refunds coins or records replacement_received", async () => {
 		const t = convexTest(schema, modules);
 

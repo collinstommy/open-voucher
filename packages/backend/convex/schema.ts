@@ -110,6 +110,7 @@ export default defineSchema({
 		resolvedAt: v.optional(v.number()),
 	})
 		.index("by_voucher", ["voucherId"])
+		.index("by_replacement", ["replacementVoucherId"])
 		.index("by_uploader", ["uploaderId"])
 		.index("by_reporterId", ["reporterId"]),
 

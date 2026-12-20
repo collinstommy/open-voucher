@@ -132,7 +132,19 @@ export const requestVoucher = internalMutation({
 			)
 			.collect();
 
-		if (recentClaims.length >= MAX_DAILY_CLAIMS) {
+		let regularClaims = recentClaims.length;
+		for (const claim of recentClaims) {
+			if (regularClaims < MAX_DAILY_CLAIMS) break;
+			const report = await ctx.db
+				.query("reports")
+				.withIndex("by_replacement", (q) =>
+					q.eq("replacementVoucherId", claim._id),
+				)
+				.first();
+			if (report?.reporterId === userId) regularClaims--;
+		}
+
+		if (regularClaims >= MAX_DAILY_CLAIMS) {
 			return {
 				success: false,
 				error:
