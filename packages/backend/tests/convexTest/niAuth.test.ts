@@ -1,6 +1,6 @@
-import * as jose from "jose";
 import { sign } from "@telegram-apps/init-data-node/web";
-import { beforeAll, describe, expect, test } from "vitest";
+import * as jose from "jose";
+import { beforeAll, describe, expect, test, vi } from "vitest";
 import type { Id } from "../../convex/_generated/dataModel";
 import {
 	assertTokenClaimsMatchRuntimeDeployment,
@@ -98,6 +98,21 @@ beforeAll(async () => {
 });
 
 describe("deployment-specific JWT signing and verification", () => {
+	test("Convex auth reads named variables even when they cannot be enumerated", async () => {
+		const env = Object.create(null, {
+			REGION: { value: "ni" },
+			ENVIRONMENT: { value: "development" },
+			JWT_JWKS: { value: niJwks },
+		});
+		vi.stubGlobal("process", { ...process, env });
+		try {
+			const { default: config } = await import("../../convex/auth.config");
+			expect(config.providers).toMatchObject([{ jwks: niJwks }]);
+		} finally {
+			vi.unstubAllGlobals();
+		}
+	});
+
 	test("issues NI tokens with NI claims and rejects them on IE and vice versa", async () => {
 		const userId = "user-1" as Id<"users">;
 		const niToken = await issueJwt(userId, niEnv);
