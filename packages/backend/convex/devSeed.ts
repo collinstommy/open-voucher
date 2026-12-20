@@ -1,8 +1,7 @@
 import { v } from "convex/values";
 import { assertSeedVoucherFieldsForRegion } from "../src/devTooling/seedFixtures";
-import type { DevRegion } from "../src/devTooling/targets";
 import { resolveRuntimeDeployment } from "../src/lib/deploymentConfig";
-import type { RegionalProfile } from "../src/lib/regionalConfig";
+import type { Region, RegionalProfile } from "../src/lib/regionalConfig";
 import type { Id } from "./_generated/dataModel";
 import {
 	internalAction,
@@ -15,7 +14,7 @@ const DAY_MS = 86_400_000;
 // Seeds write arbitrary voucher rows and reset-free test users, so they must
 // never run on a production deployment (mirrors clearUserData's guard).
 function requireDevelopment(): {
-	region: DevRegion;
+	region: Region;
 	profile: RegionalProfile;
 } {
 	if (process.env.ENVIRONMENT !== "development") {
@@ -30,7 +29,7 @@ function requireDevelopment(): {
 		);
 	}
 	return {
-		region: deployment.region as DevRegion,
+		region: deployment.region,
 		profile: deployment.profile,
 	};
 }

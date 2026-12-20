@@ -1,5 +1,8 @@
-import { isEligibleOffer, REGIONAL_PROFILES } from "../lib/regionalConfig";
-import type { DevRegion } from "./targets";
+import {
+	isEligibleOffer,
+	REGIONAL_PROFILES,
+	type Region,
+} from "../lib/regionalConfig";
 
 export type SeedFixtureType = "5" | "10" | "20";
 export type SeedFixtureStatus =
@@ -10,7 +13,7 @@ export type SeedFixtureStatus =
 
 export type SeedFixtureSpec = {
 	readonly id: string;
-	readonly region: DevRegion;
+	readonly region: Region;
 	readonly type: SeedFixtureType;
 	readonly status: SeedFixtureStatus;
 	readonly currency: "EUR" | "GBP";
@@ -162,18 +165,17 @@ const NI_SEED_FIXTURES: readonly SeedFixtureSpec[] = [
 	},
 ];
 
-const FIXTURES_BY_REGION: Readonly<
-	Record<DevRegion, readonly SeedFixtureSpec[]>
-> = {
-	ie: IE_SEED_FIXTURES,
-	ni: NI_SEED_FIXTURES,
-};
+const FIXTURES_BY_REGION: Readonly<Record<Region, readonly SeedFixtureSpec[]>> =
+	{
+		ie: IE_SEED_FIXTURES,
+		ni: NI_SEED_FIXTURES,
+	};
 
-export function getSeedFixtures(region: DevRegion): readonly SeedFixtureSpec[] {
+export function getSeedFixtures(region: Region): readonly SeedFixtureSpec[] {
 	return FIXTURES_BY_REGION[region];
 }
 
-export function getSeedBarcodes(region: DevRegion): string[] {
+export function getSeedBarcodes(region: Region): string[] {
 	return getSeedFixtures(region).map((fixture) => fixture.barcode);
 }
 
@@ -185,7 +187,7 @@ export type SeedVoucherFields = {
 };
 
 export function assertSeedVoucherFieldsForRegion(
-	region: DevRegion,
+	region: Region,
 	fields: SeedVoucherFields,
 	label = fields.barcode,
 ): void {
@@ -213,7 +215,7 @@ export function assertSeedVoucherFieldsForRegion(
 }
 
 export function assertSeedFixturesForRegion(
-	region: DevRegion,
+	region: Region,
 	fixtures: readonly SeedFixtureSpec[],
 ): void {
 	const seen = new Set<string>();

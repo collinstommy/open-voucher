@@ -3,15 +3,14 @@ import {
 	assertSeedFixturesForRegion,
 	getSeedBarcodes,
 } from "../src/devTooling/seedFixtures";
-import type { DevRegion } from "../src/devTooling/targets";
 import { resolveRuntimeDeployment } from "../src/lib/deploymentConfig";
-import type { RegionalProfile } from "../src/lib/regionalConfig";
+import type { Region, RegionalProfile } from "../src/lib/regionalConfig";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { internalAction } from "./_generated/server";
 
 function requireDevelopment(): {
-	region: DevRegion;
+	region: Region;
 	profile: RegionalProfile;
 } {
 	if (process.env.ENVIRONMENT !== "development") {
@@ -26,7 +25,7 @@ function requireDevelopment(): {
 		);
 	}
 	return {
-		region: deployment.region as DevRegion,
+		region: deployment.region,
 		profile: deployment.profile,
 	};
 }

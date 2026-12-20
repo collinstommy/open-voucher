@@ -17,9 +17,9 @@
 			"cache": false,
 			"persistent": true
 		},
-		"deploy": {
-			"dependsOn": ["build"],
-			"cache": false
+		"dev:ni": {
+			"cache": false,
+			"persistent": true
 		},
 		"build:dev": {
 			"dependsOn": ["^build"],
