@@ -253,7 +253,14 @@ describe("Mini App sessions and mismatched auth", () => {
 			target: NI_DEV,
 			mode: "telegram",
 			initData: "ni-init-data",
-			fetchImpl: async (url, init) => {
+			fetchImpl: async function (
+				this: unknown,
+				url: string,
+				init?: RequestInit,
+			) {
+				if (this !== undefined) {
+					throw new TypeError("Illegal invocation");
+				}
 				calls.push({ url, init });
 				return response(200, { jwt: NI_TOKEN });
 			},

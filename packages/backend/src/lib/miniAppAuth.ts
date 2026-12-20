@@ -200,6 +200,7 @@ export async function requestMiniAppJwt(input: {
 	readonly fetchImpl: MiniAppFetch;
 	readonly now?: number;
 }): Promise<MiniAppJwtResult> {
+	const { fetchImpl } = input;
 	const profile = REGIONAL_PROFILES[input.target.region];
 	const environment = input.target.environment;
 
@@ -219,7 +220,7 @@ export async function requestMiniAppJwt(input: {
 
 	let response: MiniAppFetchResponse;
 	try {
-		response = await input.fetchImpl(url, init);
+		response = await fetchImpl(url, init);
 	} catch {
 		return {
 			ok: false,
