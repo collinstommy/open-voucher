@@ -16,6 +16,7 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppIndexRouteImport } from './routes/app/index'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
+import { Route as TelegramNiRouteImport } from './routes/telegram_.ni'
 import { Route as NiAppRouteImport } from './routes/ni/app'
 import { Route as NiAdminRouteImport } from './routes/ni/admin'
 import { Route as AppTransactionsRouteImport } from './routes/app/transactions'
@@ -89,6 +90,11 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => AdminRoute,
+} as any)
+const TelegramNiRoute = TelegramNiRouteImport.update({
+  id: '/telegram_/ni',
+  path: '/telegram/ni',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const NiAppRoute = NiAppRouteImport.update({
   id: '/ni/app',
@@ -304,6 +310,7 @@ export interface FileRoutesByFullPath {
   '/app/transactions': typeof AppTransactionsRoute
   '/ni/admin': typeof NiAdminRouteWithChildren
   '/ni/app': typeof NiAppRouteWithChildren
+  '/telegram/ni': typeof TelegramNiRoute
   '/admin/': typeof AdminIndexRoute
   '/app/': typeof AppIndexRoute
   '/admin/users/$userId': typeof AdminUsersUserIdRoute
@@ -347,6 +354,7 @@ export interface FileRoutesByTo {
   '/app/my-claims': typeof AppMyClaimsRoute
   '/app/my-uploads': typeof AppMyUploadsRoute
   '/app/transactions': typeof AppTransactionsRoute
+  '/telegram/ni': typeof TelegramNiRoute
   '/admin': typeof AdminIndexRoute
   '/app': typeof AppIndexRoute
   '/admin/users/$userId': typeof AdminUsersUserIdRoute
@@ -395,6 +403,7 @@ export interface FileRoutesById {
   '/app/transactions': typeof AppTransactionsRoute
   '/ni/admin': typeof NiAdminRouteWithChildren
   '/ni/app': typeof NiAppRouteWithChildren
+  '/telegram_/ni': typeof TelegramNiRoute
   '/admin/': typeof AdminIndexRoute
   '/app/': typeof AppIndexRoute
   '/admin/users/$userId': typeof AdminUsersUserIdRoute
@@ -444,6 +453,7 @@ export interface FileRouteTypes {
     | '/app/transactions'
     | '/ni/admin'
     | '/ni/app'
+    | '/telegram/ni'
     | '/admin/'
     | '/app/'
     | '/admin/users/$userId'
@@ -487,6 +497,7 @@ export interface FileRouteTypes {
     | '/app/my-claims'
     | '/app/my-uploads'
     | '/app/transactions'
+    | '/telegram/ni'
     | '/admin'
     | '/app'
     | '/admin/users/$userId'
@@ -534,6 +545,7 @@ export interface FileRouteTypes {
     | '/app/transactions'
     | '/ni/admin'
     | '/ni/app'
+    | '/telegram_/ni'
     | '/admin/'
     | '/app/'
     | '/admin/users/$userId'
@@ -567,6 +579,7 @@ export interface RootRouteChildren {
   UpdatesRoute: typeof UpdatesRoute
   NiAdminRoute: typeof NiAdminRouteWithChildren
   NiAppRoute: typeof NiAppRouteWithChildren
+  TelegramNiRoute: typeof TelegramNiRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -619,6 +632,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/'
       preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof AdminRoute
+    }
+    '/telegram_/ni': {
+      id: '/telegram_/ni'
+      path: '/telegram/ni'
+      fullPath: '/telegram/ni'
+      preLoaderRoute: typeof TelegramNiRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/ni/app': {
       id: '/ni/app'
@@ -1006,7 +1026,17 @@ const rootRouteChildren: RootRouteChildren = {
   UpdatesRoute: UpdatesRoute,
   NiAdminRoute: NiAdminRouteWithChildren,
   NiAppRoute: NiAppRouteWithChildren,
+  TelegramNiRoute: TelegramNiRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { createStart } from '@tanstack/react-start'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+  }
+}

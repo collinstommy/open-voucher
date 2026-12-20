@@ -1,52 +1,25 @@
-import LandingPage from "@/components/LandingPage";
 import { createFileRoute } from "@tanstack/react-router";
+import LandingPage from "@/components/LandingPage";
+import LandingPrototype from "@/components/LandingPrototype";
+import { sharingMeta, websiteEnvironment } from "@/lib/publicWebsite";
 
 export const Route = createFileRoute("/")({
+	validateSearch: (search: Record<string, unknown>): { variant?: number } => {
+		const value = Number(search.variant);
+		return Number.isInteger(value) && value >= 1 && value <= 10
+			? { variant: value }
+			: {};
+	},
 	head: () => ({
-		meta: [
-			{ charSet: "utf-8" },
-			{
-				name: "viewport",
-				content: "width=device-width, initial-scale=1",
-			},
-			{
-				title: "Open Vouchers - Dunnes Voucher Swap",
-			},
-			{
-				name: "description",
-				content:
-					"The smart, community-run way to manage Dunnes Stores vouchers. Bank unused vouchers to earn coins, and swap them for the exact €5, €10 or €20 voucher you need.",
-			},
-			{ property: "og:type", content: "website" },
-			{ property: "og:url", content: "https://openvouchers.org/" },
-			{
-				property: "og:title",
-				content: "Open Vouchers - Dunnes Voucher Swap",
-			},
-			{
-				property: "og:description",
-				content:
-					"The smart, community-run way to manage Dunnes Stores vouchers. Bank unused vouchers to earn coins, and swap them for the exact €5, €10 or €20 voucher you need.",
-			},
-			{
-				property: "twitter:card",
-				content: "summary_large_image",
-			},
-			{
-				property: "twitter:url",
-				content: "https://openvouchers.org/",
-			},
-			{
-				property: "twitter:title",
-				content: "Open Vouchers - Dunnes Voucher Swap",
-			},
-			{
-				property: "twitter:description",
-				content:
-					"The smart, community-run way to manage Dunnes Stores vouchers. Bank unused vouchers to earn coins, and swap them for the exact €5, €10 or €20 voucher you need.",
-			},
-		],
+		meta: sharingMeta(
+			"Open Vouchers | Swap Dunnes vouchers in Ireland and Northern Ireland",
+			"Share spare Dunnes vouchers and earn coins for your next shop. Join Ireland (€) or Northern Ireland (£) on Telegram.",
+			"/",
+			websiteEnvironment,
+		),
 	}),
-
-	component: () => <LandingPage />,
+	component:
+		import.meta.env.DEV || import.meta.env.VITE_DEPLOYMENT === "dev"
+			? LandingPrototype
+			: LandingPage,
 });
