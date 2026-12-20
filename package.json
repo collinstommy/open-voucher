@@ -26,7 +26,10 @@
 		"deploy:web": "bun run -F web deploy",
 		"deploy:web:dev": "bun run -F web deploy:dev",
 		"deploy:backend": "bun run -F @open-voucher/backend deploy",
-		"deploy:all": "bun run deploy:backend && bun run deploy:web"
+		"deploy:ni": "bun run -F @open-voucher/backend deploy:ni",
+		"deploy:all": "bun run deploy:backend && bun run deploy:web",
+		"register-commands:prod:ni": "bun run -F @open-voucher/backend register-commands:prod:ni",
+		"webhooks:prod:ni": "bun run -F @open-voucher/backend webhooks:prod:ni"
 	},
 	"dependencies": {},
 	"devDependencies": {

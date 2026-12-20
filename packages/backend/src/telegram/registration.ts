@@ -166,14 +166,6 @@ export function resolveExpectedTelegramBotUsername(options: {
 	);
 }
 
-function requireDevelopmentDeployment(deployment: ResolvedDeployment): void {
-	if (deployment.environment !== "development") {
-		throw new Error(
-			`Telegram registration is only allowed for development deployments, not ${deployment.region} ${deployment.environment}.`,
-		);
-	}
-}
-
 function requireTelegramToken(
 	env: RuntimeDeploymentEnv,
 	token?: string,
@@ -215,7 +207,6 @@ export async function registerTelegramBotCommands(options: {
 }): Promise<{ username: string }> {
 	const env = options.env ?? process.env;
 	const deployment = options.deployment ?? resolveRuntimeDeployment(env);
-	requireDevelopmentDeployment(deployment);
 	const token = requireTelegramToken(env, options.token);
 	const expectedUsername = resolveExpectedTelegramBotUsername({
 		deployment,
@@ -250,7 +241,6 @@ export async function registerTelegramWebhook(options: {
 }): Promise<{ username: string; url: string }> {
 	const env = options.env ?? process.env;
 	const deployment = options.deployment ?? resolveRuntimeDeployment(env);
-	requireDevelopmentDeployment(deployment);
 	const token = requireTelegramToken(env, options.token);
 	const secretToken = (
 		options.secretToken ??

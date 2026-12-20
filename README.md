@@ -39,7 +39,7 @@ On `localhost:3001`, the Mini App signs in as the account identified by `DEV_TEL
 
 `bun run deploy:all` is the combined production command. It requires release approval and stops before deployment while NI production endpoints are unset. Once configured, it runs `convex deploy` for Ireland and Northern Ireland in sequence, then builds and publishes the website once. Convex uses each selector to identify the project and deploys to that project's production deployment. A failure stops subsequent steps. Earlier steps are not rolled back.
 
-`bun run deploy:backend` covers both production backends. `bun run deploy:web` publishes just the production website. Telegram registration is separate.
+`bun run deploy:backend` covers both production backends. `bun run deploy:ni` deploys the Northern Ireland production backend only. `bun run deploy:web` publishes the shared production website. Telegram registration is separate; for NI production run `bun run webhooks:prod:ni` and `bun run register-commands:prod:ni`.
 
 ## Environment Setup
 

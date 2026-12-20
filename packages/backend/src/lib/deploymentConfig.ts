@@ -52,7 +52,14 @@ export const DEPLOYMENT_ENDPOINTS = {
 			cloudUrl: "https://unique-hamster-81.convex.cloud",
 			siteUrl: "https://unique-hamster-81.convex.site",
 		},
-		production: null,
+		production: {
+			region: "ni",
+			environment: "production",
+			project: "open-voucher-ni",
+			deploymentName: "small-coyote-248",
+			cloudUrl: "https://small-coyote-248.convex.cloud",
+			siteUrl: "https://small-coyote-248.convex.site",
+		},
 	},
 } as const satisfies Readonly<
 	Record<Region, Readonly<Record<Environment, DeploymentEndpoints | null>>>

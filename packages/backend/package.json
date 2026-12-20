@@ -9,10 +9,13 @@
 		"test:e2e": "bun test tests/e2e/",
 		"check-types": "tsc --noEmit",
 		"deploy": "bun -e 'import { resolveDeploymentEndpoints } from \"./src/lib/deploymentConfig\"; resolveDeploymentEndpoints({ region: \"ni\", environment: \"production\" })' && convex deploy -y --env-file ie.env && convex deploy -y --env-file ni.env",
+		"deploy:ni": "bun -e 'import { resolveDeploymentEndpoints } from \"./src/lib/deploymentConfig\"; resolveDeploymentEndpoints({ region: \"ni\", environment: \"production\" })' && convex deploy -y --env-file ni.env",
 		"register-commands:dev": "convex run telegram:registerBotCommands --env-file ie.env",
 		"register-commands:dev:ni": "convex run telegram:registerBotCommands --env-file ni.env",
+		"register-commands:prod:ni": "convex run telegram:registerBotCommands --prod --env-file ni.env",
 		"webhooks:dev": "convex run telegram:registerWebhook --env-file ie.env",
 		"webhooks:dev:ni": "convex run telegram:registerWebhook --env-file ni.env",
+		"webhooks:prod:ni": "convex run telegram:registerWebhook --prod --env-file ni.env",
 		"expiring": "convex run adminDashboard:getExpiringVouchers --prod --env-file ie.env",
 		"expiring:dev": "convex run adminDashboard:getExpiringVouchers --env-file ie.env"
 	},
