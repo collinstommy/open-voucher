@@ -1,7 +1,7 @@
 import {
 	type DeploymentTarget,
 	getActiveDeploymentTarget,
-} from "@/lib/deployment";
+} from "@/lib/webDeployment";
 import { MiniAppAuthError, requestMiniAppJwt } from "@/auth/miniAppAuth";
 import {
 	clearStoredJwtToken,

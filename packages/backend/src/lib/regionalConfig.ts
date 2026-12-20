@@ -26,8 +26,7 @@ export const IE_PROFILE = {
 		symbol: "€",
 	},
 	botHandles: {
-		// Require an independently confirmed handle before IE dev registration.
-		development: null,
+		development: "DEVDunnesVoucherBot",
 		production: "DunnesVoucherBot",
 	},
 	routes: {

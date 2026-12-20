@@ -6,7 +6,7 @@ import { ConvexReactClient } from "convex/react";
 import { routeTree } from "./routeTree.gen";
 import Loader from "./components/loader";
 import { RouteTargetStop } from "@/components/RouteTargetStop";
-import { resolveCurrentWebRoute } from "@/lib/deployment";
+import { resolveCurrentWebRoute } from "@/lib/webDeployment";
 import { JwtAuthProvider } from "@/auth/JwtAuthProvider";
 import "./index.css";
 

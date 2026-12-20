@@ -69,7 +69,7 @@ Secrets are managed in [Doppler](https://www.doppler.com/) and set on each Conve
 
 ### Development bots
 
-Set the Mini App URL in BotFather to `https://dev.openvouchers.org/app` for IE or `https://dev.openvouchers.org/ni/app` for NI. Set `TELEGRAM_BOT_TOKEN` on the corresponding Convex development deployment. IE also requires the independently confirmed `TELEGRAM_BOT_USERNAME`. NI expects `@DunnesVoucherNIDevBot`.
+Set the Mini App URL in BotFather to `https://dev.openvouchers.org/app` for IE or `https://dev.openvouchers.org/ni/app` for NI. Set `TELEGRAM_BOT_TOKEN` on the corresponding Convex development deployment. IE expects `@DEVDunnesVoucherBot`. NI expects `@DunnesVoucherNIDevBot`.
 
 Run these from `packages/backend` when configuring the bot or changing its commands. The Convex actions check bot identity before registration.
 

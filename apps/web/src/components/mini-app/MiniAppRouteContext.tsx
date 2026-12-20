@@ -1,8 +1,11 @@
 import { createContext, useContext, type ReactNode } from "react";
 import { useRouterState } from "@tanstack/react-router";
 import { useActiveDeploymentTarget } from "@/auth/JwtAuthProvider";
-import { resolveWebRoute, type WebRouteResolution } from "@/lib/deployment";
-import { getRouteTargetKey } from "@/lib/routing";
+import {
+	getRouteTargetKey,
+	resolveWebRoute,
+	type WebRouteResolution,
+} from "@/lib/routing";
 import { RouteTargetStop } from "@/components/RouteTargetStop";
 
 export type ResolvedMiniAppRoute = Extract<

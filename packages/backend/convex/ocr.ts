@@ -915,7 +915,6 @@ type VoucherOcrFailureReason =
 	| "COULD_NOT_READ_AMOUNT"
 	| "COULD_NOT_READ_BARCODE"
 	| "COULD_NOT_READ_EXPIRY_DATE"
-	| "MISSING_CURRENCY"
 	| "UNKNOWN_CURRENCY"
 	| "CURRENCY_MISMATCH"
 	| "INVALID_TYPE"
@@ -990,11 +989,10 @@ export const storeVoucherFromOcr = internalMutation({
 			return { success: false as const, reason };
 		};
 
-		const rawCurrency = typeof currency === "string" ? currency.trim() : "";
-		if (!rawCurrency) return await failUpload("MISSING_CURRENCY");
 		const observedCurrency = normalizeObservedCurrency(currency);
-		if (observedCurrency === "UNKNOWN")
+		if (observedCurrency === "UNKNOWN") {
 			return await failUpload("UNKNOWN_CURRENCY");
+		}
 		if (observedCurrency !== profile.currency.code) {
 			return await failUpload("CURRENCY_MISMATCH");
 		}
@@ -1218,7 +1216,6 @@ async function sendErrorMessage(
 		case "COULD_NOT_READ_BARCODE":
 			message += `We couldn't read the barcode. Please ensure it's fully visible and clear.`;
 			break;
-		case "MISSING_CURRENCY":
 		case "UNKNOWN_CURRENCY":
 			message += `We couldn't determine the voucher currency. This bot only accepts ${profile.currency.code} vouchers. Please upload a clear photo showing the printed currency.`;
 			break;

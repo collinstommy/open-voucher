@@ -1,8 +1,7 @@
 import { useEffect, type ReactNode } from "react";
 import { useRouterState } from "@tanstack/react-router";
 import { useActiveDeploymentTarget } from "@/auth/JwtAuthProvider";
-import { resolveWebRoute } from "@/lib/deployment";
-import { getRouteTargetKey } from "@/lib/routing";
+import { getRouteTargetKey, resolveWebRoute } from "@/lib/routing";
 import { RouteTargetStop } from "@/components/RouteTargetStop";
 import Loader from "@/components/loader";
 

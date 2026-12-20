@@ -1,7 +1,7 @@
 import { api } from "@open-voucher/backend/convex/_generated/api";
 import { useConvex } from "convex/react";
 import { useCallback, useEffect, useState } from "react";
-import { getActiveDeploymentTarget } from "@/lib/deployment";
+import { getActiveDeploymentTarget } from "@/lib/webDeployment";
 import { useActiveDeploymentTarget } from "@/auth/JwtAuthProvider";
 import { getRouteTargetKey } from "@/lib/routing";
 import {

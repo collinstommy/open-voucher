@@ -18,7 +18,7 @@ import { validateJwtForTarget } from "@/lib/authSession";
 import {
 	getActiveDeploymentTarget,
 	type DeploymentTarget,
-} from "@/lib/deployment";
+} from "@/lib/webDeployment";
 
 type JwtAuthContextValue = {
 	jwt: string | null;

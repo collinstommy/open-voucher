@@ -9,15 +9,17 @@ import {
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useActiveDeploymentTarget } from "@/auth/JwtAuthProvider";
+import { buildAdminRegionTarget } from "@/lib/adminConsole";
+import { getRegionDisplayName } from "@/lib/miniAppContent";
 import {
 	type Deployment,
-	buildAdminRegionTarget,
 	getDeployment,
-	getProfileForRegion,
 	isDeploymentLocked,
-} from "@/lib/convexConfig";
-import { getRegionDisplayName } from "@/lib/miniAppContent";
-import type { Region } from "@open-voucher/backend/src/lib/regionalConfig";
+} from "@/lib/webDeployment";
+import {
+	REGIONAL_PROFILES,
+	type Region,
+} from "@open-voucher/backend/src/lib/regionalConfig";
 import { ChevronDownIcon } from "lucide-react";
 
 export type { Deployment };
@@ -31,7 +33,7 @@ export function EnvironmentDropdown() {
 	const target = useActiveDeploymentTarget();
 	const deployment = target.environment === "development" ? "dev" : "prod";
 	const locked = isDeploymentLocked();
-	const profile = getProfileForRegion(target.region);
+	const profile = REGIONAL_PROFILES[target.region];
 	const regionLabel = getRegionDisplayName(target.region);
 
 	const handleRegionChange = (value: string) => {

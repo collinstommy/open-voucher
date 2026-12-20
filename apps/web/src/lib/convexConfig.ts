@@ -1,15 +1,9 @@
-// Deployment URLs and regional web configuration are centralized in the backend.
-export type { Deployment } from "./deployment";
+export type { Deployment } from "./webDeployment";
 export {
 	getActiveDeploymentTarget,
-	getActiveProfile,
-	getConvexSiteUrl,
-	getConvexUrl,
 	getDeployment,
-	getDeploymentEndpoints,
-	getProfileForRegion,
 	isDeploymentLocked,
-} from "./deployment";
+} from "./webDeployment";
 export { getAdminBasePath, resolveAdminPath } from "./routing";
 export {
 	buildAdminRegionTarget,
@@ -18,4 +12,3 @@ export {
 	getAdminInventoryDenominations,
 	getAdminVoucherValue,
 } from "./adminConsole";
-export type { DeploymentEndpoints } from "@open-voucher/backend/src/lib/deploymentConfig";
