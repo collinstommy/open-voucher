@@ -9,7 +9,7 @@ export const wrappedStats = v.object({
 	sharedValue: v.number(),
 });
 
-export const wrappedStatus = v.union(
+export const broadcastStatus = v.union(
 	v.literal("queued"),
 	v.literal("sending"),
 	v.literal("sent"),
@@ -19,12 +19,29 @@ export const wrappedStatus = v.union(
 );
 
 export default defineSchema({
+	broadcasts: defineTable({
+		key: v.string(),
+		name: v.string(),
+		type: v.string(),
+	}).index("by_key", ["key"]),
+
+	broadcastRecipients: defineTable({
+		broadcastId: v.id("broadcasts"),
+		userId: v.id("users"),
+		chatId: v.string(),
+		status: broadcastStatus,
+		payload: v.optional(v.any()),
+	})
+		.index("by_broadcast_user", ["broadcastId", "userId"])
+		.index("by_broadcast_chat", ["broadcastId", "chatId"])
+		.index("by_broadcast_status", ["broadcastId", "status"]),
+
 	wrapped2026: defineTable({
 		userId: v.id("users"),
 		chatId: v.string(),
 		stats: wrappedStats,
 		cutoff: v.number(),
-		status: wrappedStatus,
+		status: broadcastStatus,
 	}).index("by_chat", ["chatId"]),
 
 	inviteCodes: defineTable({

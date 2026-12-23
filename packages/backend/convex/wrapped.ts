@@ -10,7 +10,7 @@ import {
 } from "./_generated/server";
 import { adminMutation, adminQuery } from "./adminGuards";
 import { userQuery } from "./auth";
-import { wrappedStats, wrappedStatus } from "./schema";
+import { broadcastStatus, wrappedStats } from "./schema";
 
 const start = Date.UTC(2026, 0, 1);
 const end = Date.UTC(2027, 0, 1) - 1;
@@ -288,7 +288,7 @@ export const deliver = internalAction({
 
 export const deliveries = adminQuery({
 	args: {},
-	returns: v.array(v.object({ chatId: v.string(), status: wrappedStatus })),
+	returns: v.array(v.object({ chatId: v.string(), status: broadcastStatus })),
 	handler: async (ctx) =>
 		(await ctx.db.query("wrapped2026").withIndex("by_chat").take(2000)).map(
 			({ chatId, status }) => ({ chatId, status }),

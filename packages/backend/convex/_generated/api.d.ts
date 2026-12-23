@@ -26,6 +26,7 @@ import type * as dunnesVoucherDetails from "../dunnesVoucherDetails.js";
 import type * as errors from "../errors.js";
 import type * as http from "../http.js";
 import type * as messages from "../messages.js";
+import type * as migrateWrapped from "../migrateWrapped.js";
 import type * as ocr from "../ocr.js";
 import type * as reminders from "../reminders.js";
 import type * as settings from "../settings.js";
@@ -60,6 +61,7 @@ declare const fullApi: ApiFromModules<{
   errors: typeof errors;
   http: typeof http;
   messages: typeof messages;
+  migrateWrapped: typeof migrateWrapped;
   ocr: typeof ocr;
   reminders: typeof reminders;
   settings: typeof settings;
