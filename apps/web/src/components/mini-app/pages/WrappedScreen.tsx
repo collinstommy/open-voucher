@@ -20,7 +20,6 @@ export function WrappedScreen() {
 				</Link>
 			</div>
 		);
-	const name = user?.firstName?.trim();
 	return (
 		<main className="@container m-auto w-full max-w-[440px] bg-[#faf6ed] font-bold font-sans text-zinc-900 leading-tight">
 			<div className="grid min-h-dvh grid-cols-2 grid-rows-[auto_auto_1.4fr_1fr_0.8fr_auto] gap-3 px-[6cqw] pt-[max(5cqw,env(safe-area-inset-top))] pb-[max(6cqw,env(safe-area-inset-bottom))] [@media(max-height:700px)]:gap-2 [@media(max-height:700px)]:text-sm [@media(max-height:700px)]:[&>section]:p-3">
@@ -31,9 +30,9 @@ export function WrappedScreen() {
 					</small>
 				</header>
 				<h1 className="wrap-anywhere col-span-2 my-2 font-extrabold text-[11.5cqw] leading-none tracking-tighter [@media(max-height:700px)]:my-0">
-					{name && name.length <= 14 ? `${name}’s` : "Your"} year
+					Your year
 					<br />
-					in vouchers.
+					in vouchers
 				</h1>
 				<section className="relative col-span-2 flex flex-col justify-between gap-2 overflow-hidden rounded-3xl bg-[#bcabff] p-[5cqw]">
 					<span>Claim value in 2026</span>
@@ -68,13 +67,19 @@ export function WrappedScreen() {
 						€{stats.sharedValue}
 					</b>
 				</section>
-				<button
-					className="col-span-2 mt-2 cursor-pointer rounded-full bg-neutral-900 p-4 text-white"
-					type="button"
-					onClick={openDonateLink}
-				>
-					Buy me a coffee <span className="float-right">↗</span>
-				</button>
+				<footer className="col-span-2 grid gap-3 text-center">
+					<p className="text-balance px-1 font-normal text-sm text-zinc-700 leading-snug">
+						Donations help cover hosting, photo storage and automatic voucher
+						scanning.
+					</p>
+					<button
+						className="cursor-pointer rounded-full bg-neutral-900 p-4 text-white"
+						type="button"
+						onClick={openDonateLink}
+					>
+						Buy me a coffee <span className="float-right">↗</span>
+					</button>
+				</footer>
 			</div>
 		</main>
 	);
