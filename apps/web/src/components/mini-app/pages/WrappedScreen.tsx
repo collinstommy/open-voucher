@@ -3,7 +3,6 @@ import { Link } from "@tanstack/react-router";
 import { useQuery } from "convex/react";
 import { useUserAuth } from "@/hooks/useUserAuth";
 import { openDonateLink } from "@/lib/openDonateLink";
-import "@/components/mini-app/wrapped.css";
 
 export function WrappedScreen() {
 	const { user } = useUserAuth();
@@ -23,38 +22,58 @@ export function WrappedScreen() {
 		);
 	const name = user?.firstName?.trim();
 	return (
-		<main className="wrapped">
-			<div className="snapshot">
-				<header>
+		<main className="@container m-auto w-full max-w-[440px] bg-[#faf6ed] font-bold font-sans text-zinc-900 leading-tight">
+			<div className="grid min-h-dvh grid-cols-2 grid-rows-[auto_auto_1.4fr_1fr_0.8fr_auto] gap-3 px-[6cqw] pt-[max(5cqw,env(safe-area-inset-top))] pb-[max(6cqw,env(safe-area-inset-bottom))] [@media(max-height:700px)]:gap-2 [@media(max-height:700px)]:text-sm [@media(max-height:700px)]:[&>section]:p-3">
+				<header className="col-span-2 flex items-center justify-between">
 					<span>🎟 Open Vouchers</span>
-					<small>WRAPPED ’26</small>
+					<small className="font-mono text-xs tracking-wider">
+						WRAPPED ’26
+					</small>
 				</header>
-				<h1>
+				<h1 className="wrap-anywhere col-span-2 my-2 font-extrabold text-[11.5cqw] leading-none tracking-tighter [@media(max-height:700px)]:my-0">
 					{name && name.length <= 14 ? `${name}’s` : "Your"} year
 					<br />
 					in vouchers.
 				</h1>
-				<section className="total">
+				<section className="relative col-span-2 flex flex-col justify-between gap-2 overflow-hidden rounded-3xl bg-[#bcabff] p-[5cqw]">
 					<span>Claim value in 2026</span>
-					<b>€{stats.value}</b>
-					<img alt="" src="/wrapped/ticket.svg" />
+					<b className="relative z-10 font-extrabold text-[17cqw] leading-none tracking-tighter">
+						€{stats.value}
+					</b>
+					<img
+						className="absolute -right-[6%] bottom-0 w-[42%] rotate-12"
+						alt=""
+						src="/wrapped/ticket.svg"
+					/>
 				</section>
-				<section className="claimed">
-					Vouchers claimed<b>{stats.claimed}</b>
+				<section className="flex flex-col justify-between gap-2 rounded-3xl bg-[#ffb5d7] p-[5cqw]">
+					Vouchers claimed
+					<b className="font-extrabold text-[11.5cqw] leading-none tracking-tighter">
+						{stats.claimed}
+					</b>
 				</section>
-				<section className="shared">
-					Vouchers shared<b>{stats.shared}</b>
+				<section className="flex flex-col justify-between gap-2 rounded-3xl bg-[#e2f675] p-[5cqw]">
+					Vouchers shared
+					<b className="font-extrabold text-[11.5cqw] leading-none tracking-tighter">
+						{stats.shared}
+					</b>
 				</section>
-				<section className="given">
+				<section className="col-span-2 flex items-center justify-between gap-2 rounded-3xl bg-neutral-900 p-[5cqw] text-white">
 					<span>
 						Value you gave
 						<br />
 						other shoppers
 					</span>
-					<b>€{stats.sharedValue}</b>
+					<b className="font-extrabold text-[#ffb5d7] text-[9cqw] tracking-tighter">
+						€{stats.sharedValue}
+					</b>
 				</section>
-				<button type="button" onClick={openDonateLink}>
-					Buy me a coffee <span>↗</span>
+				<button
+					className="col-span-2 mt-2 cursor-pointer rounded-full bg-neutral-900 p-4 text-white"
+					type="button"
+					onClick={openDonateLink}
+				>
+					Buy me a coffee <span className="float-right">↗</span>
 				</button>
 			</div>
 		</main>

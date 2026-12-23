@@ -159,6 +159,9 @@ test("bulk preview paginates and excludes a prior individual send", async () => 
 		recipients,
 		confirmation: "SEND 2",
 	});
+	await vi.advanceTimersByTimeAsync(199);
+	await t.finishInProgressScheduledFunctions();
+	expect(telegram).toHaveBeenCalledTimes(2);
 	await t.finishAllScheduledFunctions(vi.runAllTimers);
 	expect(telegram).toHaveBeenCalledTimes(3);
 	expect(

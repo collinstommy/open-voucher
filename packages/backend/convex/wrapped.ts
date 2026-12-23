@@ -179,50 +179,27 @@ export const send = adminMutation({
 			args.cutoff < Math.min(end, Date.now()) - 15 * 60_000
 		)
 			throw new Error("Run a fresh preview.");
-		// Keep the initial transaction below Convex's 1,000 scheduled function limit.
-		const queued = [];
-		for (let i = 0; i < count; i += 50) {
-			const batch = args.recipients.slice(i, i + 50);
-			const ids = await Promise.all(
-				batch.map(async (item) => {
-					const previous = await delivery(ctx, item.chatId);
-					if (!canQueue(previous)) return null;
-					const data = { ...item, cutoff: args.cutoff };
-					if (!previous)
-						return ctx.db.insert("wrapped2026", { ...data, status: "queued" });
-					await ctx.db.patch("wrapped2026", previous._id, {
-						...data,
-						status: "queued",
-					});
-					return previous._id;
-				}),
-			);
-			queued.push(...ids.filter((id) => id !== null));
-		}
-		for (let i = 0; i < queued.length; i += 25) {
-			await ctx.scheduler.runAfter(i * 200, internal.wrapped.dispatchBatch, {
-				ids: queued.slice(i, i + 25),
+		if (count > 1000)
+			throw new Error("Convex can schedule at most 1,000 messages per send.");
+		let queued = 0;
+		for (const item of args.recipients) {
+			const previous = await delivery(ctx, item.chatId);
+			if (!canQueue(previous)) continue;
+			const data = { ...item, cutoff: args.cutoff, status: "queued" } as const;
+			const id = previous?._id ?? (await ctx.db.insert("wrapped2026", data));
+			if (previous) await ctx.db.patch("wrapped2026", id, data);
+			await ctx.scheduler.runAfter(queued * 200, internal.wrapped.deliver, {
+				id,
 				mode: args.mode,
 			});
+			queued++;
 		}
-		return queued.length;
+		return queued;
 	},
 });
 
 const deliveryId = v.id("wrapped2026");
-export const dispatchBatch = internalMutation({
-	args: { ids: v.array(deliveryId), mode },
-	returns: v.null(),
-	handler: async (ctx, { ids, mode }) => {
-		for (const [i, id] of ids.entries()) {
-			await ctx.scheduler.runAfter(i * 200, internal.wrapped.deliver, {
-				id,
-				mode,
-			});
-		}
-		return null;
-	},
-});
+
 export const reserve = internalMutation({
 	args: { id: deliveryId, mode },
 	returns: v.union(
