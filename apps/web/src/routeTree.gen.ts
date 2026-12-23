@@ -31,6 +31,7 @@ import { Route as AdminFeedbackRouteImport } from './routes/admin/feedback'
 import { Route as AdminFailedUploadsRouteImport } from './routes/admin/failed-uploads'
 import { Route as AdminEvalsRouteImport } from './routes/admin/evals'
 import { Route as AdminChecksRouteImport } from './routes/admin/checks'
+import { Route as AdminBroadcastsRouteImport } from './routes/admin/broadcasts'
 import { Route as AdminBannedRouteImport } from './routes/admin/banned'
 import { Route as AdminAnalyticsRouteImport } from './routes/admin/analytics'
 import { Route as AdminUsersIndexRouteImport } from './routes/admin/users/index'
@@ -146,6 +147,11 @@ const AdminChecksRoute = AdminChecksRouteImport.update({
   path: '/checks',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminBroadcastsRoute = AdminBroadcastsRouteImport.update({
+  id: '/broadcasts',
+  path: '/broadcasts',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminBannedRoute = AdminBannedRouteImport.update({
   id: '/banned',
   path: '/banned',
@@ -175,6 +181,7 @@ export interface FileRoutesByFullPath {
   '/updates': typeof UpdatesRoute
   '/admin/analytics': typeof AdminAnalyticsRoute
   '/admin/banned': typeof AdminBannedRoute
+  '/admin/broadcasts': typeof AdminBroadcastsRoute
   '/admin/checks': typeof AdminChecksRoute
   '/admin/evals': typeof AdminEvalsRoute
   '/admin/failed-uploads': typeof AdminFailedUploadsRoute
@@ -201,6 +208,7 @@ export interface FileRoutesByTo {
   '/updates': typeof UpdatesRoute
   '/admin/analytics': typeof AdminAnalyticsRoute
   '/admin/banned': typeof AdminBannedRoute
+  '/admin/broadcasts': typeof AdminBroadcastsRoute
   '/admin/checks': typeof AdminChecksRoute
   '/admin/evals': typeof AdminEvalsRoute
   '/admin/failed-uploads': typeof AdminFailedUploadsRoute
@@ -230,6 +238,7 @@ export interface FileRoutesById {
   '/updates': typeof UpdatesRoute
   '/admin/analytics': typeof AdminAnalyticsRoute
   '/admin/banned': typeof AdminBannedRoute
+  '/admin/broadcasts': typeof AdminBroadcastsRoute
   '/admin/checks': typeof AdminChecksRoute
   '/admin/evals': typeof AdminEvalsRoute
   '/admin/failed-uploads': typeof AdminFailedUploadsRoute
@@ -260,6 +269,7 @@ export interface FileRouteTypes {
     | '/updates'
     | '/admin/analytics'
     | '/admin/banned'
+    | '/admin/broadcasts'
     | '/admin/checks'
     | '/admin/evals'
     | '/admin/failed-uploads'
@@ -286,6 +296,7 @@ export interface FileRouteTypes {
     | '/updates'
     | '/admin/analytics'
     | '/admin/banned'
+    | '/admin/broadcasts'
     | '/admin/checks'
     | '/admin/evals'
     | '/admin/failed-uploads'
@@ -314,6 +325,7 @@ export interface FileRouteTypes {
     | '/updates'
     | '/admin/analytics'
     | '/admin/banned'
+    | '/admin/broadcasts'
     | '/admin/checks'
     | '/admin/evals'
     | '/admin/failed-uploads'
@@ -499,6 +511,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminChecksRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/broadcasts': {
+      id: '/admin/broadcasts'
+      path: '/broadcasts'
+      fullPath: '/admin/broadcasts'
+      preLoaderRoute: typeof AdminBroadcastsRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/banned': {
       id: '/admin/banned'
       path: '/banned'
@@ -533,6 +552,7 @@ declare module '@tanstack/react-router' {
 interface AdminRouteChildren {
   AdminAnalyticsRoute: typeof AdminAnalyticsRoute
   AdminBannedRoute: typeof AdminBannedRoute
+  AdminBroadcastsRoute: typeof AdminBroadcastsRoute
   AdminChecksRoute: typeof AdminChecksRoute
   AdminEvalsRoute: typeof AdminEvalsRoute
   AdminFailedUploadsRoute: typeof AdminFailedUploadsRoute
@@ -549,6 +569,7 @@ interface AdminRouteChildren {
 const AdminRouteChildren: AdminRouteChildren = {
   AdminAnalyticsRoute: AdminAnalyticsRoute,
   AdminBannedRoute: AdminBannedRoute,
+  AdminBroadcastsRoute: AdminBroadcastsRoute,
   AdminChecksRoute: AdminChecksRoute,
   AdminEvalsRoute: AdminEvalsRoute,
   AdminFailedUploadsRoute: AdminFailedUploadsRoute,

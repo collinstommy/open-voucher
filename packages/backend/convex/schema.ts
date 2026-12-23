@@ -2,13 +2,6 @@ import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 import { reportOutcome } from "../src/lib/reportOutcome";
 
-export const wrappedStats = v.object({
-	claimed: v.number(),
-	value: v.number(),
-	shared: v.number(),
-	sharedValue: v.number(),
-});
-
 export const broadcastStatus = v.union(
 	v.literal("queued"),
 	v.literal("sending"),
@@ -35,14 +28,6 @@ export default defineSchema({
 		.index("by_broadcast_user", ["broadcastId", "userId"])
 		.index("by_broadcast_chat", ["broadcastId", "chatId"])
 		.index("by_broadcast_status", ["broadcastId", "status"]),
-
-	wrapped2026: defineTable({
-		userId: v.id("users"),
-		chatId: v.string(),
-		stats: wrappedStats,
-		cutoff: v.number(),
-		status: broadcastStatus,
-	}).index("by_chat", ["chatId"]),
 
 	inviteCodes: defineTable({
 		code: v.string(),

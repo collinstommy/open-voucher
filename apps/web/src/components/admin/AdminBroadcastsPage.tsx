@@ -1,5 +1,6 @@
 import { api } from "@open-voucher/backend/convex/_generated/api";
-import { useConvex, useMutation, useQuery } from "convex/react";
+import { wrappedCampaign } from "@open-voucher/backend/src/lib/campaigns";
+import { useConvex, useMutation } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { useState } from "react";
 import { getDeployment } from "@/components/EnvironmentDropdown";
@@ -7,14 +8,15 @@ import { useAdminAuth } from "@/hooks/useAdminAuth";
 
 type Preview = FunctionReturnType<typeof api.wrapped.dryRun>;
 
-export function AdminWrappedPage() {
+type Deliveries = FunctionReturnType<typeof api.broadcasts.deliveries>;
+
+export function AdminBroadcastsPage() {
 	const { token } = useAdminAuth();
 	const convex = useConvex();
 	const send = useMutation(api.wrapped.send);
-	const deliveries = useQuery(
-		api.wrapped.deliveries,
-		token ? { token } : "skip",
-	);
+	const [deliveries, setDeliveries] = useState<Deliveries>();
+	const [refreshing, setRefreshing] = useState(false);
+	const [deliveryError, setDeliveryError] = useState("");
 	const [mode, setMode] = useState<"individual" | "all">("individual");
 	const [id, setId] = useState("");
 	const [busy, setBusy] = useState(false);
@@ -23,6 +25,24 @@ export function AdminWrappedPage() {
 	const [preview, setPreview] = useState<Preview>();
 	const count = preview?.rows.length ?? 0;
 	const phrase = `SEND ${count}`;
+
+	async function refresh() {
+		if (!token) return;
+		setRefreshing(true);
+		setDeliveryError("");
+		try {
+			setDeliveries(
+				await convex.query(api.broadcasts.deliveries, {
+					token,
+					key: wrappedCampaign.key,
+				}),
+			);
+		} catch {
+			setDeliveryError("Could not load delivery results. Try again.");
+		} finally {
+			setRefreshing(false);
+		}
+	}
 
 	function reset() {
 		setPreview(undefined);
@@ -80,8 +100,9 @@ export function AdminWrappedPage() {
 				recipients: preview.rows.map((row) => row.recipient),
 			});
 			reset();
+			setDeliveries(undefined);
 			setNotice(
-				`Queued ${queued} of ${count} messages. Check delivery progress below.`,
+				`Queued ${queued} of ${count} messages. Refresh delivery results below to check progress.`,
 			);
 		} catch (error) {
 			setNotice(
@@ -99,7 +120,7 @@ export function AdminWrappedPage() {
 		<div className="stack">
 			<div className="masthead">
 				<div>
-					<h1 className="display">Wrapped 2026</h1>
+					<h1 className="display">Broadcasts</h1>
 					<p className="lede">
 						Preview and send personalised Telegram invitations.
 					</p>
@@ -110,7 +131,8 @@ export function AdminWrappedPage() {
 			</div>
 			<section className="panel">
 				<div className="panel-head">
-					<h2>Recipients</h2>
+					<h2>{wrappedCampaign.name}</h2>
+					<span className="note">Telegram · Personalised snapshot</span>
 				</div>
 				<div className="panel-body stack">
 					<div className="flex flex-wrap gap-3">
@@ -220,11 +242,28 @@ export function AdminWrappedPage() {
 					</div>
 				</section>
 			)}
-			{deliveries && deliveries.length > 0 && (
-				<section className="panel">
-					<div className="panel-head">
-						<h2>2026 deliveries</h2>
-					</div>
+			<section className="panel">
+				<div className="panel-head">
+					<h2>{wrappedCampaign.name} deliveries</h2>
+					<button
+						type="button"
+						className="btn"
+						disabled={busy || refreshing || !token}
+						onClick={refresh}
+					>
+						{refreshing ? "Loading…" : "Refresh results"}
+					</button>
+				</div>
+				{deliveryError && <p className="panel-body">{deliveryError}</p>}
+				{!deliveries && (
+					<p className="panel-body muted">
+						Refresh to see the latest delivery statuses.
+					</p>
+				)}
+				{deliveries?.length === 0 && (
+					<p className="panel-body muted">No deliveries yet.</p>
+				)}
+				{deliveries && deliveries.length > 0 && (
 					<div className="panel-body stack">
 						<p>
 							{Array.from(totals, ([status, n]) => `${n} ${status}`).join(
@@ -244,8 +283,8 @@ export function AdminWrappedPage() {
 							))}
 						</details>
 					</div>
-				</section>
-			)}
+				)}
+			</section>
 		</div>
 	);
 }

@@ -1,6 +1,7 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { AdminWrappedPage } from "@/components/admin/AdminWrappedPage";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/admin/wrapped")({
-	component: AdminWrappedPage,
+	beforeLoad: () => {
+		throw redirect({ to: "/admin/broadcasts", replace: true });
+	},
 });

@@ -2,10 +2,13 @@ import { convexTest } from "convex-test";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { api } from "../../convex/_generated/api";
 import schema from "../../convex/schema";
+import { ensureBroadcast } from "../../src/lib/broadcasts";
+import { wrappedCampaign } from "../../src/lib/campaigns";
 import { modules } from "../test.setup";
 import { adminLogin, createUser, createVoucher } from "./fixtures/testHelpers";
 
 const now = Date.UTC(2026, 11, 23);
+const key = wrappedCampaign.key;
 const target = { mode: "all", cursor: null } as const;
 const telegram = vi.fn(async (_url: string, _init: RequestInit) =>
 	Response.json({ ok: true }),
@@ -81,7 +84,8 @@ test("dry run is admin-only and read-only with a strict six-claim threshold", as
 	await expect(
 		t.mutation(api.wrapped.send, { ...args, confirmation: "" }),
 	).rejects.toThrow("Confirm");
-	expect(await t.query(api.wrapped.deliveries, { token })).toEqual([]);
+	expect(await t.query(api.broadcasts.deliveries, { token, key })).toEqual([]);
+	expect(await t.run((ctx) => ctx.db.query("broadcasts").first())).toBeNull();
 	await t.finishAllScheduledFunctions(vi.runAllTimers);
 	expect(telegram).not.toHaveBeenCalled();
 });
@@ -106,7 +110,7 @@ test("sends the reviewed invitation once and keeps the snapshot private", async 
 			],
 		},
 	});
-	expect(await t.query(api.wrapped.deliveries, { token })).toEqual([
+	expect(await t.query(api.broadcasts.deliveries, { token, key })).toEqual([
 		{ chatId: "123", status: "sent" },
 	]);
 	expect(
@@ -165,7 +169,7 @@ test("bulk preview paginates and excludes a prior individual send", async () => 
 	await t.finishAllScheduledFunctions(vi.runAllTimers);
 	expect(telegram).toHaveBeenCalledTimes(3);
 	expect(
-		(await t.query(api.wrapped.deliveries, { token })).every(
+		(await t.query(api.broadcasts.deliveries, { token, key })).every(
 			(row) => row.status === "sent",
 		),
 	).toBe(true);
@@ -186,7 +190,7 @@ test("individual send permits fewer claims but rechecks bans before delivery", a
 	await t.run((ctx) => ctx.db.patch("users", other, { isBanned: true }));
 	await t.finishAllScheduledFunctions(vi.runAllTimers);
 	expect(telegram).not.toHaveBeenCalled();
-	expect(await t.query(api.wrapped.deliveries, { token })).toEqual([
+	expect(await t.query(api.broadcasts.deliveries, { token, key })).toEqual([
 		{ chatId: "456", status: "skipped" },
 	]);
 });
@@ -198,13 +202,98 @@ test("definite rejection can be retried, ambiguous network failure cannot", asyn
 		.mockRejectedValueOnce(new Error("timeout"));
 	await t.mutation(api.wrapped.send, args);
 	await t.finishAllScheduledFunctions(vi.runAllTimers);
-	expect(await t.query(api.wrapped.deliveries, { token })).toEqual([
+	expect(await t.query(api.broadcasts.deliveries, { token, key })).toEqual([
 		{ chatId: "123", status: "failed" },
 	]);
 	expect(await t.mutation(api.wrapped.send, args)).toBe(1);
 	await t.finishAllScheduledFunctions(vi.runAllTimers);
-	expect(await t.query(api.wrapped.deliveries, { token })).toEqual([
+	expect(await t.query(api.broadcasts.deliveries, { token, key })).toEqual([
 		{ chatId: "123", status: "unknown" },
 	]);
 	expect(await t.mutation(api.wrapped.send, args)).toBe(0);
+});
+
+test("campaigns can share a recipient without sharing payloads or delivery state", async () => {
+	const { t, user, token, args } = await seed();
+	const otherCampaign = {
+		key: "launch",
+		name: "App launch",
+		type: "announcement",
+	};
+	await t.run(async (ctx) => {
+		const broadcastId = await ensureBroadcast(ctx, otherCampaign);
+		await ctx.db.insert("broadcastRecipients", {
+			broadcastId,
+			userId: user,
+			chatId: "123",
+			status: "sent",
+		});
+	});
+	expect(
+		await t.withIdentity({ subject: user }).query(api.wrapped.mine, {}),
+	).toBeNull();
+	expect(await t.query(api.broadcasts.deliveries, { token, key })).toEqual([]);
+	expect(
+		(await t.query(api.wrapped.dryRun, { token, target })).rows,
+	).toHaveLength(1);
+	expect(await t.mutation(api.wrapped.send, args)).toBe(1);
+	await t.finishAllScheduledFunctions(vi.runAllTimers);
+	expect(await t.mutation(api.wrapped.send, args)).toBe(0);
+	expect(await t.run((ctx) => ctx.db.query("broadcasts").take(3))).toHaveLength(
+		2,
+	);
+	expect(await t.query(api.broadcasts.deliveries, { token, key })).toHaveLength(
+		1,
+	);
+	expect(
+		await t.query(api.broadcasts.deliveries, { token, key: otherCampaign.key }),
+	).toHaveLength(1);
+	await expect(
+		t.query(api.broadcasts.deliveries, { token: "invalid", key }),
+	).rejects.toThrow("Unauthorized");
+});
+
+test("Wrapped validates payloads before writing and when reading generic records", async () => {
+	const { t, args, user } = await seed();
+	const item = args.recipients[0];
+	await expect(
+		t.mutation(api.wrapped.send, {
+			...args,
+			recipients: [{ ...item, stats: { ...item.stats, claimed: -1 } }],
+		}),
+	).rejects.toThrow("Invalid Wrapped");
+	expect(
+		await t.run((ctx) => ctx.db.query("broadcastRecipients").first()),
+	).toBeNull();
+	await t.run(async (ctx) => {
+		const broadcastId = await ensureBroadcast(ctx, wrappedCampaign);
+		await ctx.db.insert("broadcastRecipients", {
+			broadcastId,
+			userId: user,
+			chatId: "123",
+			status: "sent",
+			payload: { claimed: "wrong" },
+		});
+	});
+	await expect(
+		t.withIdentity({ subject: user }).query(api.wrapped.mine, {}),
+	).rejects.toThrow();
+	expect(telegram).not.toHaveBeenCalled();
+});
+
+test("malformed queued data fails before contacting Telegram", async () => {
+	const { t, token, args } = await seed();
+	await t.mutation(api.wrapped.send, args);
+	await t.run(async (ctx) => {
+		const row = await ctx.db.query("broadcastRecipients").unique();
+		if (!row) throw new Error("Missing recipient");
+		await ctx.db.patch("broadcastRecipients", row._id, {
+			payload: { claimed: "six" },
+		});
+	});
+	await t.finishAllScheduledFunctions(vi.runAllTimers);
+	expect(telegram).not.toHaveBeenCalled();
+	expect(await t.query(api.broadcasts.deliveries, { token, key })).toEqual([
+		{ chatId: "123", status: "failed" },
+	]);
 });
