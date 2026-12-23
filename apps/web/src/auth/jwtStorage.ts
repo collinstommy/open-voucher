@@ -2,7 +2,8 @@ import { getDeployment } from "@/components/EnvironmentDropdown";
 import { CONVEX_SITE_URLS } from "@/lib/convexConfig";
 
 export function getJwtKey() {
-	return `jwt-${getDeployment()}`;
+	// Earlier dev sessions used the production key ID and cannot be verified.
+	return getDeployment() === "dev" ? "jwt-dev-v2" : "jwt-prod";
 }
 
 export function readStoredJwt(): string | null {
