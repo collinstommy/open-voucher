@@ -22,6 +22,10 @@ const NAV_SECTIONS = [
 				ieTo: "/admin/analytics",
 				niTo: "/ni/admin/analytics",
 			},
+			{
+				label: "Broadcasts",
+				ieTo: "/admin/broadcasts",
+			},
 		],
 	},
 	{
@@ -90,11 +94,11 @@ const NAV_SECTIONS = [
 type NavItem = (typeof NAV_SECTIONS)[number]["items"][number];
 
 function itemPaths(item: NavItem): readonly string[] {
-	return [item.ieTo, item.niTo];
+	return "niTo" in item ? [item.ieTo, item.niTo] : [item.ieTo];
 }
 
 function itemTo(item: NavItem, region: "ie" | "ni") {
-	return region === "ni" ? item.niTo : item.ieTo;
+	return region === "ni" && "niTo" in item ? item.niTo : item.ieTo;
 }
 
 function isItemActive(pathname: string, item: NavItem) {
@@ -140,7 +144,9 @@ export function NavigationLayout({ children }: { children: React.ReactNode }) {
 	const visibleSections = NAV_SECTIONS.map((group) => ({
 		...group,
 		items: group.items.filter(
-			(item) => !("retailerOnly" in item) || capabilities.retailerChecks,
+			(item) =>
+				(target.region === "ie" || "niTo" in item) &&
+				(!("retailerOnly" in item) || capabilities.retailerChecks),
 		),
 	})).filter((group) => group.items.length > 0);
 

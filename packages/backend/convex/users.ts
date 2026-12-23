@@ -1,4 +1,5 @@
 import { v } from "convex/values";
+import { getAdminMessages } from "../src/lib/adminMessages";
 import { internalMutation, internalQuery } from "./_generated/server";
 import { userMutation, userQuery } from "./auth";
 import { applyCoinDelta } from "../src/lib/coinLedger";
@@ -224,12 +225,7 @@ export const getFeedbackThread = userQuery({
 			(item) => (item.type ?? "feedback") === "feedback",
 		);
 
-		const adminMessages = await ctx.db
-			.query("messages")
-			.withIndex("by_admin_message", (q) =>
-				q.eq("isAdminMessage", true).eq("telegramChatId", user.telegramChatId),
-			)
-			.collect();
+		const adminMessages = await getAdminMessages(ctx, user.telegramChatId);
 
 		const items = [
 			...userFeedback.map((item) => ({

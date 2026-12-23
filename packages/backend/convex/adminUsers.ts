@@ -1,4 +1,5 @@
 import { v } from "convex/values";
+import { getAdminMessages } from "../src/lib/adminMessages";
 import { applyCoinDelta } from "../src/lib/coinLedger";
 import { reportCountsTowardLimits } from "../src/lib/reportOutcome";
 import { internalMutation, internalQuery } from "./_generated/server";
@@ -76,16 +77,7 @@ export const getFlaggedUsers = adminQuery({
 					claimCount: user.claimCount || 0,
 					uploadReportCount: user.uploadReportCount || 0,
 					claimReportCount: user.claimReportCount || 0,
-					adminMessageCount: (
-						await ctx.db
-							.query("messages")
-							.withIndex("by_admin_message", (q) =>
-								q
-									.eq("isAdminMessage", true)
-									.eq("telegramChatId", user.telegramChatId),
-							)
-							.collect()
-					).length,
+					adminMessageCount: (await getAdminMessages(ctx, user.telegramChatId)).length,
 				})),
 		);
 	},
@@ -150,16 +142,7 @@ export const getBannedUsers = adminQuery({
 					firstName: user.firstName,
 					bannedAt: user.bannedAt,
 					flaggedForReviewAt: user.flaggedForReviewAt,
-					adminMessageCount: (
-						await ctx.db
-							.query("messages")
-							.withIndex("by_admin_message", (q) =>
-								q
-									.eq("isAdminMessage", true)
-									.eq("telegramChatId", user.telegramChatId),
-							)
-							.collect()
-					).length,
+					adminMessageCount: (await getAdminMessages(ctx, user.telegramChatId)).length,
 				})),
 		);
 	},
@@ -351,13 +334,7 @@ export const getUserDetails = adminQuery({
 			.order("desc")
 			.collect();
 
-		const adminMessages = await ctx.db
-			.query("messages")
-			.withIndex("by_admin_message", (q) =>
-				q.eq("isAdminMessage", true).eq("telegramChatId", user.telegramChatId),
-			)
-			.order("desc")
-			.collect();
+		const adminMessages = await getAdminMessages(ctx, user.telegramChatId);
 
 		const transactions = await ctx.db
 			.query("transactions")

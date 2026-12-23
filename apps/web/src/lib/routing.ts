@@ -18,6 +18,7 @@ export const MINI_APP_SCREEN_SEGMENTS = {
 	transactions: "/transactions",
 	faq: "/faq",
 	feedback: "/feedback",
+	wrapped: "/wrapped",
 } as const;
 
 export type MiniAppScreen = keyof typeof MINI_APP_SCREEN_SEGMENTS;
@@ -25,7 +26,7 @@ export type MiniAppBasePath = "/app" | "/ni/app";
 export type AdminBasePath = "/admin" | "/ni/admin";
 export type MiniAppScreenPath =
 	(typeof MINI_APP_SCREEN_SEGMENTS)[MiniAppScreen];
-export type MiniAppHref = `${MiniAppBasePath}${MiniAppScreenPath}`;
+export type MiniAppHref = Exclude<`${MiniAppBasePath}${MiniAppScreenPath}`, "/ni/app/wrapped">;
 
 export function getMiniAppBasePath(region: Region): MiniAppBasePath {
 	return region === "ni" ? "/ni/app" : "/app";
@@ -35,6 +36,10 @@ export function buildMiniAppHref(
 	region: Region,
 	screen: MiniAppScreen = "home",
 ): MiniAppHref {
+	if (screen === "wrapped") {
+		if (region !== "ie") throw new Error("Wrapped is only available in Ireland.");
+		return "/app/wrapped";
+	}
 	return `${getMiniAppBasePath(region)}${MINI_APP_SCREEN_SEGMENTS[screen]}`;
 }
 
@@ -133,7 +138,7 @@ function resolveMiniApp(pathname: string): MiniAppMatch | null {
 		}
 		const remainder = pathname.slice(basePath.length);
 		const match = SCREEN_ENTRIES.find(([, segment]) => segment === remainder);
-		if (!match) {
+		if (!match || (region === "ni" && match[0] === "wrapped")) {
 			return {
 				kind: "unknown",
 				pathname,

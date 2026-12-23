@@ -66,13 +66,13 @@ type ReportActivity = {
 		_id: Id<"users">;
 		username?: string;
 		firstName?: string;
-		telegramChatId: string;
+		telegramChatId?: string | null;
 	} | null;
 	reporter?: {
 		_id: Id<"users">;
 		username?: string;
 		firstName?: string;
-		telegramChatId: string;
+		telegramChatId?: string | null;
 	} | null;
 };
 
@@ -152,7 +152,7 @@ function UserLink({
 		_id: Id<"users">;
 		username?: string;
 		firstName?: string;
-		telegramChatId: string;
+		telegramChatId?: string | null;
 	};
 	region: "ie" | "ni";
 }) {
@@ -415,7 +415,7 @@ export function AdminUserDetailPage({ userId }: { userId: Id<"users"> }) {
 							</span>
 						)}
 					</div>
-					<p className="u-id">{user.telegramChatId}</p>
+					<p className="u-id">{user.telegramChatId ?? "No Telegram account"}</p>
 					<div className="actions">
 						{!user.flaggedForReviewAt && (
 							<button
@@ -434,7 +434,7 @@ export function AdminUserDetailPage({ userId }: { userId: Id<"users"> }) {
 								type="button"
 								className="btn"
 								onClick={handleSendWarning}
-								disabled={sendMessageMutation.isPending}
+								disabled={!user.telegramChatId || sendMessageMutation.isPending}
 							>
 								{sendMessageMutation.isPending ? "Sending..." : "Send warning"}
 							</button>
@@ -1244,9 +1244,9 @@ export function AdminUserDetailPage({ userId }: { userId: Id<"users"> }) {
 									messageText.trim() &&
 									sendMessageMutation.mutate(messageText)
 								}
-								placeholder="Type a message..."
+								placeholder={user.telegramChatId ? "Type a message..." : "No Telegram account"}
 								className="input"
-								disabled={sendMessageMutation.isPending}
+								disabled={!user.telegramChatId || sendMessageMutation.isPending}
 							/>
 							<button
 								type="button"
@@ -1254,7 +1254,7 @@ export function AdminUserDetailPage({ userId }: { userId: Id<"users"> }) {
 								onClick={() =>
 									messageText.trim() && sendMessageMutation.mutate(messageText)
 								}
-								disabled={sendMessageMutation.isPending || !messageText.trim()}
+								disabled={!user.telegramChatId || sendMessageMutation.isPending || !messageText.trim()}
 							>
 								{sendMessageMutation.isPending ? "Sending..." : "Send"}
 							</button>

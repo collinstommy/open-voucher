@@ -82,7 +82,7 @@ export function AdminBannedPage() {
 		_id: Id<"users">;
 		username?: string;
 		firstName?: string;
-		telegramChatId: string;
+		telegramChatId?: string | null;
 	}) => {
 		const name = user.username || user.firstName || user.telegramChatId;
 		if (
@@ -164,7 +164,7 @@ export function AdminBannedPage() {
 												type="button"
 												className="btn"
 												onClick={() => handleSendWarning(user)}
-												disabled={sendWarningMutation.isPending}
+												disabled={!user.telegramChatId || sendWarningMutation.isPending}
 											>
 												Send warning
 											</button>
@@ -242,7 +242,7 @@ export function AdminBannedPage() {
 												type="button"
 												className="btn"
 												onClick={() => handleSendWarning(user)}
-												disabled={sendWarningMutation.isPending}
+												disabled={!user.telegramChatId || sendWarningMutation.isPending}
 											>
 												Send warning
 											</button>

@@ -2,7 +2,33 @@ import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 import { reportOutcome } from "../src/lib/reportOutcome";
 
+export const broadcastStatus = v.union(
+	v.literal("queued"),
+	v.literal("sending"),
+	v.literal("sent"),
+	v.literal("skipped"),
+	v.literal("failed"),
+	v.literal("unknown"),
+);
+
 export default defineSchema({
+	broadcasts: defineTable({
+		key: v.string(),
+		name: v.string(),
+		type: v.string(),
+	}).index("by_key", ["key"]),
+
+	broadcastRecipients: defineTable({
+		broadcastId: v.id("broadcasts"),
+		userId: v.id("users"),
+		chatId: v.string(),
+		status: broadcastStatus,
+		payload: v.optional(v.any()),
+	})
+		.index("by_broadcast_user", ["broadcastId", "userId"])
+		.index("by_broadcast_chat", ["broadcastId", "chatId"])
+		.index("by_broadcast_status", ["broadcastId", "status"]),
+
 	inviteCodes: defineTable({
 		code: v.string(),
 		label: v.optional(v.string()),
@@ -14,7 +40,7 @@ export default defineSchema({
 
 	// Users table - stores Telegram users
 	users: defineTable({
-		telegramChatId: v.string(),
+		telegramChatId: v.optional(v.union(v.string(), v.null())),
 		username: v.optional(v.string()),
 		firstName: v.optional(v.string()),
 		coins: v.number(),
@@ -97,6 +123,7 @@ export default defineSchema({
 		.index("by_claimed_at", ["claimedAt"])
 		.index("by_uploader", ["uploaderId"])
 		.index("by_uploader_created", ["uploaderId", "createdAt"])
+		.index("by_uploader_claimed", ["uploaderId", "claimedAt"])
 		.index("by_claimer_claimed_at", ["claimerId", "claimedAt"])
 		.index("by_barcode", ["barcodeNumber"])
 		.index("by_image_storage", ["imageStorageId"]),

@@ -212,7 +212,7 @@ export function AdminUsersPage() {
 											<div className="u-name">
 												{user.username || user.firstName || "Unknown"}
 											</div>
-											<div className="u-id">{user.telegramChatId}</div>
+											<div className="u-id">{user.telegramChatId ?? "No Telegram account"}</div>
 										</Link>
 									</td>
 									<td className="num">{user.coins}</td>

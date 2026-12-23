@@ -54,7 +54,7 @@ type TelegramUserState =
 
 interface User {
 	_id: Id<"users">;
-	telegramChatId: string;
+	telegramChatId?: string | null;
 	username?: string;
 	firstName?: string;
 	coins: number;
