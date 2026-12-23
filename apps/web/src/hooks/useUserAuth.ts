@@ -5,7 +5,7 @@ import { useAuthBootstrap } from "./useAuthBootstrap";
 
 export type AppUser = {
 	_id: Id<"users">;
-	telegramChatId: string;
+	telegramChatId?: string | null;
 	firstName: string | undefined;
 	username: string | undefined;
 	coins: number;

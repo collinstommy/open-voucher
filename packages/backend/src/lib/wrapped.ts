@@ -41,7 +41,12 @@ export async function snapshot(
 	cutoff: number,
 	mode: Infer<typeof audience>,
 ) {
-	if (user.isBanned || !/^[1-9]\d*$/.test(user.telegramChatId)) return null;
+	if (
+		user.isBanned ||
+		!user.telegramChatId ||
+		!/^[1-9]\d*$/.test(user.telegramChatId)
+	)
+		return null;
 	const stats = { claimed: 0, value: 0, shared: 0, sharedValue: 0 };
 	const claims = ctx.db
 		.query("vouchers")

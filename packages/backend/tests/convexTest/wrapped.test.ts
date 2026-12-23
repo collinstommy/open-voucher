@@ -90,6 +90,38 @@ test("dry run is admin-only and read-only with a strict six-claim threshold", as
 	expect(telegram).not.toHaveBeenCalled();
 });
 
+test.each([
+	null,
+	undefined,
+])("skips a missing Telegram ID (%s) before and after queueing", async (telegramChatId) => {
+	const { t, user, args, token } = await seed();
+	await t.mutation(api.wrapped.send, args);
+	await t.run((ctx) => ctx.db.patch("users", user, { telegramChatId }));
+	await t.finishAllScheduledFunctions(vi.runAllTimers);
+	expect(telegram).not.toHaveBeenCalled();
+	expect(await t.query(api.broadcasts.deliveries, { token, key })).toEqual([
+		{ chatId: "123", status: "skipped" },
+	]);
+	expect((await t.query(api.wrapped.dryRun, { token, target })).rows).toEqual(
+		[],
+	);
+	expect(
+		(
+			await t.query(api.wrapped.dryRun, {
+				token,
+				target: { mode: "individual", id: user },
+			})
+		).rows,
+	).toEqual([]);
+	await expect(
+		t.mutation(api.messages.sendMessageToUser, {
+			token,
+			userId: user,
+			messageText: "test",
+		}),
+	).rejects.toThrow("No Telegram account");
+});
+
 test("sends the reviewed invitation once and keeps the snapshot private", async () => {
 	const { t, token, page, args, user, other } = await seed();
 	expect(await t.mutation(api.wrapped.send, args)).toBe(1);

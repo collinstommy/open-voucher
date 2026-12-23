@@ -71,9 +71,7 @@ export const getUsersWhoClaimedYesterday = internalQuery({
 
 		const chatIds = (
 			await Promise.all(claimerIdsNeedingReminder.map((id) => ctx.db.get(id)))
-		)
-			.filter((user) => user !== null)
-			.map((user) => user.telegramChatId);
+		).flatMap((user) => user?.telegramChatId ? [user.telegramChatId] : []);
 
 		return chatIds;
 	},

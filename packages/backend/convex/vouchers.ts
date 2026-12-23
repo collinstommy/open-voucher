@@ -87,6 +87,7 @@ export const uploadVoucher = internalMutation({
 			.collect();
 
 		if (recentUploads.length >= MAX_DAILY_UPLOADS) {
+			if (!user.telegramChatId) return null;
 			await ctx.scheduler.runAfter(0, internal.telegram.sendMessageAction, {
 				chatId: user.telegramChatId,
 				text: "🚫 <b>Daily Upload Limit Reached</b>\n\nYou can only upload 10 vouchers per 24 hours. Please try again later.",
@@ -392,7 +393,7 @@ export const reportVoucher = internalMutation({
 			await recalculateReportCounts(ctx, [user._id, voucher.uploaderId]);
 
 			const uploader = await ctx.db.get(voucher.uploaderId);
-			if (uploader) {
+			if (uploader?.telegramChatId) {
 				// Send message to uploader asking if they used the voucher
 				await ctx.scheduler.runAfter(
 					0,

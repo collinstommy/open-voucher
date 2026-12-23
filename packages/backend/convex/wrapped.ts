@@ -73,6 +73,7 @@ export const dryRun = adminQuery({
 		const rows = await Promise.all(
 			users.map(async (user) => {
 				const chatId = user.telegramChatId;
+				if (!chatId) return null;
 				if (
 					campaign &&
 					!(await eligibleDelivery(ctx, campaign._id, {

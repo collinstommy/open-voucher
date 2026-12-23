@@ -40,7 +40,7 @@ export default defineSchema({
 
 	// Users table - stores Telegram users
 	users: defineTable({
-		telegramChatId: v.string(),
+		telegramChatId: v.optional(v.union(v.string(), v.null())),
 		username: v.optional(v.string()),
 		firstName: v.optional(v.string()),
 		coins: v.number(),
