@@ -1,4 +1,5 @@
 import { v } from "convex/values";
+import { resolveRuntimeDeployment } from "../src/lib/deploymentConfig";
 import { internalAction, internalMutation } from "./_generated/server";
 
 const DAY_MS = 86_400_000;
@@ -75,6 +76,7 @@ export const seedDevVouchers = internalMutation({
 	},
 	handler: async (ctx, { chatId, vouchers }) => {
 		requireDevelopment();
+		const { profile } = resolveRuntimeDeployment(process.env);
 
 		const telegramChatId = chatId ?? process.env.DEV_TELEGRAM_CHAT_ID;
 		if (!telegramChatId) {
@@ -125,6 +127,7 @@ export const seedDevVouchers = internalMutation({
 				spec.validFromDaysBeforeExpiry ?? DEFAULT_VALID_FROM_DAYS_BEFORE_EXPIRY;
 			await ctx.db.insert("vouchers", {
 				type: spec.type,
+				currency: profile.currency.code,
 				status: spec.status,
 				imageStorageId: spec.imageStorageId,
 				barcodeNumber: spec.barcode,

@@ -1,7 +1,7 @@
 /**
  * Help Callback Menu Tests
  */
-import { convexTest } from "convex-test";
+import { convexTest } from "./fixtures/convexTest";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { internal } from "../../convex/_generated/api";
 import schema from "../../convex/schema";
@@ -106,8 +106,10 @@ describe("Help Command", () => {
 		expect(buttonTexts).not.toContain("📋 View Transactions");
 		expect(buttonTexts).not.toContain("🆕 View updates");
 
-		const myAccount = buttons.find((b: { text: string }) => b.text === "📱 My Account");
-		expect(myAccount?.web_app?.url).toBe("https://openvouchers.org/app");
+		const myAccount = buttons.find(
+			(b: { text: string }) => b.text === "📱 My Account",
+		);
+		expect(myAccount?.web_app?.url).toBe("https://dev.openvouchers.org/app");
 	});
 });
 
@@ -140,7 +142,7 @@ describe("Account command", () => {
 		const replyMarkup = JSON.parse(accountMsg?.replyMarkup || "{}");
 		const button = replyMarkup.inline_keyboard.flat()[0];
 		expect(button.text).toBe("📱 Open My Account");
-		expect(button.web_app.url).toBe("https://openvouchers.org/app");
+		expect(button.web_app.url).toBe("https://dev.openvouchers.org/app");
 	});
 });
 
@@ -161,7 +163,10 @@ describe("Help Callback Responses", () => {
 		const userId = await createUser(t, { telegramChatId: chatId, coins: 42 });
 
 		await t.action(internal.telegram.handleTelegramCallback, {
-			callbackQuery: createTelegramCallback({ data: helpData("balance"), chatId }),
+			callbackQuery: createTelegramCallback({
+				data: helpData("balance"),
+				chatId,
+			}),
 		});
 
 		const balanceMsg = sentMessages.find(
@@ -177,7 +182,10 @@ describe("Help Callback Responses", () => {
 		await createUser(t, { telegramChatId: chatId, coins: 100 });
 
 		await t.action(internal.telegram.handleTelegramCallback, {
-			callbackQuery: createTelegramCallback({ data: helpData("upload"), chatId }),
+			callbackQuery: createTelegramCallback({
+				data: helpData("upload"),
+				chatId,
+			}),
 		});
 
 		const uploadMsg = sentMessages.find(
@@ -193,7 +201,10 @@ describe("Help Callback Responses", () => {
 		await createUser(t, { telegramChatId: chatId, coins: 100 });
 
 		await t.action(internal.telegram.handleTelegramCallback, {
-			callbackQuery: createTelegramCallback({ data: helpData("claim"), chatId }),
+			callbackQuery: createTelegramCallback({
+				data: helpData("claim"),
+				chatId,
+			}),
 		});
 
 		const claimMsg = sentMessages.find(
@@ -202,7 +213,6 @@ describe("Help Callback Responses", () => {
 		expect(claimMsg).toBeDefined();
 		expect(claimMsg?.text).toContain("5");
 	});
-
 });
 
 describe("getAvailableVoucherCount", () => {

@@ -4,24 +4,11 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
+import { useAdminTarget } from "@/hooks/useAdminTarget";
+import { getAdminIntentLabels } from "@/lib/convexConfig";
 import { formatDateTime } from "@/lib/utils";
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
-
-const INTENT_LABELS: Record<string, string> = {
-	claim_5: "Claim €5",
-	claim_10: "Claim €10",
-	claim_20: "Claim €20",
-	balance: "Balance",
-	help: "Help",
-	start: "Start",
-	faq: "FAQ",
-	donate: "Donate",
-	app: "App",
-	feedback: "Feedback",
-	feedback_with_text: "Feedback (with text)",
-	image: "Image upload",
-};
 
 const ANALYTICS_LABELS: Record<string, string> = {
 	page_view_app_menu: "App home views",
@@ -116,6 +103,8 @@ function BarList({
 
 export function AdminAnalyticsPage() {
 	const { token } = useAdminAuth();
+	const { profile, basePath } = useAdminTarget();
+	const intentLabels = useMemo(() => getAdminIntentLabels(profile), [profile]);
 	const [sinceDays, setSinceDays] = useState<"all" | "30">("30");
 	const since = useMemo(
 		() => (sinceDays === "30" ? Date.now() - 30 * MS_PER_DAY : undefined),
@@ -283,7 +272,7 @@ export function AdminAnalyticsPage() {
 									</p>
 									<BarList
 										tone="blue"
-										rows={labeledRows(dashboardCounts, INTENT_LABELS)}
+										rows={labeledRows(dashboardCounts, intentLabels)}
 									/>
 								</div>
 								<div>
@@ -323,7 +312,7 @@ export function AdminAnalyticsPage() {
 											{item.user?.id ? (
 												<Link
 													className="msg-user"
-													to="/admin/users/$userId"
+													to={`${basePath}/users/$userId`}
 													params={{ userId: item.user.id }}
 												>
 													{item.user.username ||

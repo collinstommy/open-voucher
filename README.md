@@ -11,115 +11,51 @@
 
 ## Getting Started
 
-Then, run the development server:
+Run `bun install`, then choose one development command:
 
 ```bash
-bun run dev
+bun run dev       # Ireland
+bun run dev:ni    # Northern Ireland
 ```
 
-This will start:
+Turbo starts Vite at [localhost:3001](http://localhost:3001) and runs `convex dev` for the selected project. Convex watches backend changes, generates types, checks TypeScript and syncs changes automatically. Sign in to Convex when prompted. Keep Telegram credentials on the deployment.
 
-- Admin dashboard at [http://localhost:3001](http://localhost:3001)
-- Convex backend for the bot (`convex dev` syncs the **development** deployment)
+The web app in `apps/web` serves the landing page, Mini Apps and admin. The URL selects the region. The command selects which backend watches your changes.
 
-## Project Structure
+| Region | Mini App | Admin | Convex project | Development deployment |
+|---|---|---|---|---|
+| Ireland | `/app` | `/admin` | `open-voucher` | `fastidious-okapi-116` |
+| Northern Ireland | `/ni/app` | `/ni/admin` | `open-voucher-ni` | `unique-hamster-81` |
 
-```
-open-voucher/
-├── apps/
-│   └── web/         # Frontend (React + TanStack Start) on Cloudflare Workers
-├── packages/
-│   └── backend/     # Convex backend functions and schema
-```
+`bun run dev:web` starts Vite alone. `bun run dev:server` and `bun run dev:server:ni` start the respective backend watchers alone.
 
-## Available Scripts
+The backend scripts pass `packages/backend/ie.env` or `ni.env` to the Convex CLI. Each file contains only a development deployment name. Convex can update its ignored `.env.local` when you switch regions. The scripts explicitly select a project on every run.
 
-| Script | Description |
-|--------|-------------|
-| `bun run dev` | Start web + Convex dev server |
-| `bun run dev:web` | Web only (localhost:3001) |
-| `bun run dev:server` | Convex dev only (`convex dev`) |
-| `bun run build` | Production build (all packages) |
-| `bun run check-types` | TypeScript across the monorepo |
-| `bun run deploy:web` | Deploy **production** web worker |
-| `bun run deploy:web:dev` | Deploy **dev** web worker (mini app testing) |
-| `bun run deploy:backend` | Deploy Convex **production** + register prod bot commands |
-| `bun run deploy:backend:dev` | Register bot commands on **dev** Convex |
-| `bun run deploy:dev` | Deploy dev worker + register dev bot commands |
-| `bun run deploy:all` | Production web + backend deploy |
+On `localhost:3001`, the Mini App signs in as the account identified by `DEV_TELEGRAM_CHAT_ID` on the selected development deployment. That account must already exist. Convex reads `REGION`, `ENVIRONMENT` and `JWT_JWKS` by name when loading auth configuration. Both regions can use the same JWT key pair (`JWT_PRIVATE_KEY`, matching `JWT_JWKS`, `JWT_KEY_ID`); token region/environment claims keep the deployments isolated.
 
 ## Deployments
 
-| Environment | Web | Convex | Telegram |
-|-------------|-----|--------|----------|
-| **Local** | `localhost:3001` | Dev deployment via `convex dev` | Optional dev bot |
-| **Dev** | `dev.openvouchers.org` (CF Worker `open-voucher-web-dev`) | Dev deployment | Separate **dev bot** (Doppler `dev`) |
-| **Production** | `openvouchers.org` (CF Worker `open-voucher-web`) | Production deployment | Production bot (Doppler `prd`) |
+`bun run deploy:web:dev` publishes the website to `dev.openvouchers.org` for testing in Telegram. It builds with `VITE_DEPLOYMENT=dev` and updates the `open-voucher-web-dev` Cloudflare Worker. Both regions use that Worker. The local Vite server needs no deployment.
 
-The dev web worker is built with `VITE_DEPLOYMENT=dev` and always talks to the dev Convex deployment. The admin environment switcher is hidden on that host.
+`bun run deploy:all` is the combined production command. It requires release approval and stops before deployment while NI production endpoints are unset. Once configured, it runs `convex deploy` for Ireland and Northern Ireland in sequence, then builds and publishes the website once. Convex uses each selector to identify the project and deploys to that project's production deployment. A failure stops subsequent steps. Earlier steps are not rolled back.
 
-**Convex note:** `convex deploy` updates the **production** deployment. The **development** deployment is updated by running `convex dev` (included in `bun run dev` / `bun run dev:server`). Keep `convex dev` running while testing the mini app against dev Convex.
-
-### Dev mini app (first-time setup)
-
-1. **Cloudflare** — Deploy the dev worker once, then attach the custom domain:
-   ```bash
-   bun run deploy:web:dev
-   ```
-   In the Cloudflare dashboard: **Workers & Pages** → `open-voucher-web-dev` → **Settings** → **Domains & Routes** → add `dev.openvouchers.org`.
-
-2. **Doppler + Convex + webhook** — Use a separate dev bot token:
-   ```bash
-   ./manageWebhooks.sh dev
-   ```
-   This sets dev Convex env vars (including `MINI_APP_URL=https://dev.openvouchers.org/app`).
-
-3. **BotFather** — On the **dev** bot, register the mini app URL `https://dev.openvouchers.org/app`.
-
-4. **Bot commands** — After backend or command changes:
-   ```bash
-   bun run deploy:backend:dev
-   ```
-   Or as part of a full dev frontend deploy:
-   ```bash
-   bun run deploy:dev
-   ```
-
-### Day-to-day mini app development
-
-```bash
-# Terminal 1 — sync functions/schema to dev Convex
-bun run dev:server
-
-# Terminal 2 — local web (optional)
-bun run dev:web
-
-# When testing in Telegram on dev.openvouchers.org
-bun run deploy:web:dev
-```
-
-### Production deploy
-
-```bash
-./manageWebhooks.sh prd   # when webhook or Convex secrets change
-bun run deploy:all        # production web + convex deploy + prod commands
-```
+`bun run deploy:backend` covers both production backends. `bun run deploy:ni` deploys the Northern Ireland production backend only. `bun run deploy:web` publishes the shared production website. Telegram registration is separate; for NI production run `bun run webhooks:prod:ni` and `bun run register-commands:prod:ni`.
 
 ## Environment Setup
 
-Secrets are managed in [Doppler](https://www.doppler.com/) and deployed to Convex using the webhook management script.
+Secrets are managed in [Doppler](https://www.doppler.com/) and set on each Convex deployment separately.
 
 ### Prerequisites
 
-1. **Install Doppler CLI** — See [Doppler CLI documentation](https://docs.doppler.com/docs/install-cli)
-2. **Login to Doppler:**
+1. Install the [Doppler CLI](https://docs.doppler.com/docs/install-cli).
+2. Log in to Doppler:
    ```bash
    doppler login
    doppler setup
    ```
 3. A Google AI API key from [Google AI Studio](https://aistudio.google.com/app/apikey)
-4. Telegram bot token(s) from [@BotFather](https://t.me/botfather) — use a **separate bot** for dev and production
-5. A Convex account and project
+4. Telegram bot tokens from [@BotFather](https://t.me/botfather). Use a separate bot per region and environment.
+5. A Convex account with access to the selected project
 
 ### Required Secrets (in Doppler)
 
@@ -131,50 +67,28 @@ Secrets are managed in [Doppler](https://www.doppler.com/) and deployed to Conve
 | `ADMIN_PASSWORD` | Admin panel access | Set your own secure password |
 | `CONVEX_WEBHOOK_URL` | Your Convex webhook URL | From Convex dashboard |
 
-`MINI_APP_URL` is set automatically by `manageWebhooks.sh` (`https://dev.openvouchers.org/app` for dev, `https://openvouchers.org/app` for production).
+### Development bots
 
-### Setup Script
+Set the Mini App URL in BotFather to `https://dev.openvouchers.org/app` for IE or `https://dev.openvouchers.org/ni/app` for NI. Set `TELEGRAM_BOT_TOKEN` on the corresponding Convex development deployment. IE expects `@DEVDunnesVoucherBot`. NI expects `@DunnesVoucherNIDevBot`.
 
-Run the webhook management script to configure everything at once:
+Run these from `packages/backend` when configuring the bot or changing its commands. The Convex actions check bot identity before registration.
 
 ```bash
-# For development (dev bot + dev Convex)
-./manageWebhooks.sh dev
+bun run webhooks:dev
+bun run register-commands:dev
 
-# For production
-./manageWebhooks.sh prd
+bun run webhooks:dev:ni
+bun run register-commands:dev:ni
 ```
 
-This script will:
+### Sample/Test Voucher
 
-- Fetch secrets from Doppler
-- Delete and set the Telegram webhook
-- Configure environment variables in Convex (tokens, `ENVIRONMENT`, `MINI_APP_URL`, etc.)
+The onboarding sample voucher is served as a static public asset:
 
-### Register Telegram Bot Commands
+- Source: `apps/web/public/sample-voucher.png`
+- URL: `https://openvouchers.org/sample-voucher.png` (production) or `https://dev.openvouchers.org/sample-voucher.png` (development)
 
-| Environment | Command |
-|-------------|---------|
-| Dev | `bun run deploy:backend:dev` or `cd packages/backend && bunx convex run telegram:registerBotCommands` |
-| Production | `bun run deploy:backend` (runs after `convex deploy`) |
-
-This enables the command menu in Telegram with:
-
-- `/help` — Show help menu
-- `/balance` — Check your coin balance
-- `/donate` — Support the project
-
-### Sample/Test Voucher Setup
-
-To set up the sample voucher image shown to users:
-
-1. Go to your [Convex Dashboard](https://dashboard.convex.dev)
-2. Upload `config/sample-voucher.png` and `config/test-voucher.png` to Storage. Note the storage IDs.
-3. Navigate to: **Functions**
-4. Run the function: `settings.setSetting`
-5. Arguments: `{"key": "sample-voucher-image", "value": "<storage-id>"}`
-6. Run the function: `settings.setSetting`
-7. Arguments: `{"key": "test-voucher-image", "value": "<storage-id>"}`
+No Convex storage or settings record is needed.
 
 ## Admin CLI Tools
 
@@ -253,9 +167,7 @@ If **3 or more of an uploader's last 5 uploads** are reported as not working, th
 
 ## Seed dev data
 
-`bun run seed:dev` seeds the dev Convex deployment (`fastidious-okapi-116`) with 7 Dunnes-style test vouchers (available, claimed, expired, invalidated) under the test user. It requires the deployment to have `ENVIRONMENT=development` and refuses to run otherwise. Rerunnable: vouchers with already-seeded barcodes are skipped; `--reset` deletes and re-seeds them.
-
-Flags: `--chat-id <id>` to override the test user (defaults to `DEV_TELEGRAM_CHAT_ID` on the deployment), `--deployment <name>` to target a different dev deployment.
+From the repository root, `bun run seed:dev` seeds seven Irish EUR vouchers. `bun run seed:dev:ni` seeds seven Northern Ireland GBP vouchers with the same offers. Seeded vouchers use the deployment's currency and skip existing barcodes. Use `--reset` to replace the seeds or `--chat-id <id>` to override `DEV_TELEGRAM_CHAT_ID`.
 
 ## Todo
 

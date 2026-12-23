@@ -4,10 +4,11 @@ import { Link } from "@tanstack/react-router";
 import { useConvex, usePaginatedQuery } from "convex/react";
 import { useEffect, useRef, useState } from "react";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
+import { useAdminTarget } from "@/hooks/useAdminTarget";
 import { formatDate, formatDateTime } from "@/lib/utils";
 
 type DunnesDetails = {
-	outcome: "not-configured" | "no-barcode" | "checked" | "error";
+	outcome: "disabled" | "not-configured" | "no-barcode" | "checked" | "error";
 	label: string;
 	response: unknown;
 };
@@ -27,14 +28,23 @@ function statusClass(status: string) {
 
 export function AdminVouchersPage() {
 	const { token } = useAdminAuth();
+	const { targetKey, capabilities, formatVoucherValue, basePath } =
+		useAdminTarget();
 	const convex = useConvex();
 	const [detailsId, setDetailsId] = useState<Id<"vouchers"> | null>(null);
 	const [detailsPending, setDetailsPending] = useState(false);
 	const [details, setDetails] = useState<DunnesDetails | null>(null);
 	const detailsRequest = useRef(0);
 
+	useEffect(() => {
+		detailsRequest.current += 1;
+		setDetailsId(null);
+		setDetails(null);
+		setDetailsPending(false);
+	}, [targetKey]);
+
 	const openDetails = async (voucherId: Id<"vouchers">) => {
-		if (!token) return;
+		if (!token || !capabilities.retailerChecks) return;
 		const request = detailsRequest.current + 1;
 		detailsRequest.current = request;
 		setDetailsId(voucherId);
@@ -115,7 +125,7 @@ export function AdminVouchersPage() {
 							<div className="vbody">
 								<div className="vhead">
 									<h2 className="display vvalue num">
-										€{voucher.type}
+										{formatVoucherValue(voucher.type)}
 										<span>Voucher</span>
 									</h2>
 									<span className={`status ${statusClass(voucher.status)}`}>
@@ -126,7 +136,7 @@ export function AdminVouchersPage() {
 								<p className="vuploader">
 									Uploaded by{" "}
 									<Link
-										to="/admin/users/$userId"
+										to={`${basePath}/users/$userId`}
 										params={{ userId: voucher.uploaderId }}
 									>
 										<b>{voucher.uploaderFirstName || voucher.uploaderId}</b>
@@ -152,15 +162,17 @@ export function AdminVouchersPage() {
 										<dd>{formatDateTime(voucher.createdAt)}</dd>
 									</div>
 								</dl>
-								<div className="vactions">
-									<button
-										type="button"
-										className="btn"
-										onClick={() => openDetails(voucher._id)}
-									>
-										Check
-									</button>
-								</div>
+								{capabilities.retailerChecks && (
+									<div className="vactions">
+										<button
+											type="button"
+											className="btn"
+											onClick={() => openDetails(voucher._id)}
+										>
+											Check
+										</button>
+									</div>
+								)}
 							</div>
 						</article>
 					))}
@@ -180,7 +192,7 @@ export function AdminVouchersPage() {
 				</div>
 			)}
 
-			{detailsId && (
+			{capabilities.retailerChecks && detailsId && (
 				<DunnesDetailsDialog
 					pending={detailsPending}
 					details={details}

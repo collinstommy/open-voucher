@@ -93,6 +93,8 @@ export default defineSchema({
 			v.literal("20"),
 			v.literal("0"),
 		),
+		// Optional so historical Irish vouchers without a recorded currency stay readable.
+		currency: v.optional(v.union(v.literal("EUR"), v.literal("GBP"))),
 		status: v.union(
 			v.literal("processing"),
 			v.literal("available"),

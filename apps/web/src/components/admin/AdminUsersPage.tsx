@@ -6,6 +6,7 @@ import { Link } from "@tanstack/react-router";
 import { useConvex } from "convex/react";
 import { useState } from "react";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
+import { useAdminTarget } from "@/hooks/useAdminTarget";
 
 type SortField =
 	| "coins"
@@ -42,6 +43,7 @@ function scoreColor(score: number) {
 
 export function AdminUsersPage() {
 	const { token } = useAdminAuth();
+	const { basePath } = useAdminTarget();
 	const convex = useConvex();
 	const queryClient = useQueryClient();
 	const [sortField, setSortField] = useState<SortField>("banScore");
@@ -204,7 +206,7 @@ export function AdminUsersPage() {
 								<tr key={user._id}>
 									<td>
 										<Link
-											to="/admin/users/$userId"
+											to={`${basePath}/users/$userId`}
 											params={{ userId: user._id }}
 										>
 											<div className="u-name">

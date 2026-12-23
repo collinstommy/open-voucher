@@ -1,21 +1,24 @@
 import { AppHeader } from "@/components/mini-app/AppHeader";
+import { useMiniAppRoute } from "@/components/mini-app/MiniAppRouteContext";
 import { api } from "@open-voucher/backend/convex/_generated/api";
+import {
+	getCoinsLabel,
+	getReturnClaimPrompt,
+	getVoucherImageAlt,
+	getVoucherTitle,
+} from "@/lib/miniAppContent";
 import { useMutation, useQuery } from "convex/react";
 import dayjs from "dayjs";
 
 export function MyClaimsScreen() {
+	const { profile } = useMiniAppRoute();
 	const claims = useQuery(api.vouchers.getMyClaimedVouchers);
-
 	const returnVoucher = useMutation(api.vouchers.returnClaimedVoucher);
 
-	const handleReturn = (
-		item: NonNullable<typeof claims>[number],
-	) => {
-		const confirmed = window.confirm(
-			`Return this voucher to the pool?\n\n€${item.type} · ${item.barcodeNumber}\n\nOnly return vouchers you have not used. You'll get ${item.coinValue} coins back.`,
-		);
+	const handleReturn = (item: NonNullable<typeof claims>[number]) => {
+		const confirmed = window.confirm(getReturnClaimPrompt(profile, item));
 		if (confirmed) {
-			returnVoucher({ voucherId: item._id });
+			void returnVoucher({ voucherId: item._id });
 		}
 	};
 
@@ -24,9 +27,7 @@ export function MyClaimsScreen() {
 			<AppHeader title="My Claims" />
 			<div className="flex-1 overflow-auto bg-slate-50 p-4">
 				{claims === undefined && (
-					<p className="text-sm text-slate-500 text-center py-8">
-						Loading...
-					</p>
+					<p className="text-sm text-slate-500 text-center py-8">Loading...</p>
 				)}
 				{claims === null && (
 					<p className="text-sm text-red-600 text-center py-8">
@@ -48,17 +49,17 @@ export function MyClaimsScreen() {
 								{v.imageUrl && (
 									<img
 										src={v.imageUrl}
-										alt={`€${v.type} voucher`}
+										alt={getVoucherImageAlt(profile, v)}
 										className="w-full object-contain"
 									/>
 								)}
 								<div className="p-3 space-y-2">
 									<div className="flex items-center justify-between">
 										<span className="text-sm font-semibold text-slate-700">
-											€{v.type} voucher
+											{getVoucherTitle(profile, v)}
 										</span>
 										<span className="text-xs text-slate-400">
-											{v.coinValue} coins
+											{getCoinsLabel(v.coinValue)}
 										</span>
 									</div>
 									<span className="inline-block text-xs font-medium text-blue-700 bg-blue-50 border border-blue-200 rounded-full px-2 py-0.5">
@@ -68,14 +69,8 @@ export function MyClaimsScreen() {
 										{v.barcodeNumber && (
 											<p className="font-mono">{v.barcodeNumber}</p>
 										)}
-										<p>
-											Expires{" "}
-											{dayjs(v.expiryDate).format("MMM D")}
-										</p>
-										<p>
-											Claimed{" "}
-											{dayjs(v.claimedAt).format("MMM D")}
-										</p>
+										<p>Expires {dayjs(v.expiryDate).format("MMM D")}</p>
+										<p>Claimed {dayjs(v.claimedAt).format("MMM D")}</p>
 									</div>
 									<button
 										type="button"

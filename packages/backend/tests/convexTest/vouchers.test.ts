@@ -2,7 +2,7 @@
  * Voucher Flow Tests (Upload, Claim, Expiration, OCR)
  */
 
-import { convexTest } from "convex-test";
+import { convexTest } from "./fixtures/convexTest";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { internal } from "../../convex/_generated/api";
 import schema from "../../convex/schema";
@@ -322,6 +322,7 @@ describe("Voucher Claim Flow", () => {
 		// Create an available voucher
 		await createVoucher(t, {
 			type: "10",
+			currency: "EUR",
 			uploaderId,
 			status: "available",
 		});
@@ -361,6 +362,7 @@ describe("Voucher Claim Flow", () => {
 		// Create an available voucher
 		await createVoucher(t, {
 			type: "10",
+			currency: "EUR",
 			uploaderId,
 			status: "available",
 		});
@@ -428,6 +430,7 @@ describe("Voucher Claim Flow", () => {
 
 		const voucherId = await createVoucher(t, {
 			type: "10",
+			currency: "EUR",
 			uploaderId,
 			status: "available",
 		});
@@ -613,6 +616,7 @@ describe("OCR Flow with Mocked Gemini", () => {
 			userId,
 			imageStorageId,
 			type: "10",
+			currency: "EUR",
 			expiryDate: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString(),
 			validFrom: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
 			barcode: "1234567890",
@@ -670,6 +674,7 @@ describe("OCR Flow with Mocked Gemini", () => {
 			userId,
 			imageStorageId,
 			type: "10",
+			currency: "EUR",
 			expiryDate: pastDate,
 			barcode: "1234567890",
 			rawResponse: "{}",
@@ -764,6 +769,7 @@ describe("OCR Flow with Mocked Gemini", () => {
 		// Create first voucher with the same barcode that OCR will return
 		await createVoucher(t, {
 			type: "10",
+			currency: "EUR",
 			uploaderId: userId,
 			status: "available",
 			barcodeNumber: duplicateBarcode,

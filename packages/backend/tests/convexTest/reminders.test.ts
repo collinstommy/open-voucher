@@ -2,7 +2,7 @@
  * Reminder Flow Tests
  */
 
-import { convexTest } from "convex-test";
+import { convexTest } from "./fixtures/convexTest";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { internal } from "../../convex/_generated/api";
 import schema from "../../convex/schema";

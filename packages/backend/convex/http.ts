@@ -1,8 +1,9 @@
 import { httpRouter } from "convex/server";
 import { httpAction, type ActionCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
-import { verifyTelegramInitData } from "../src/lib/telegramAuth";
+import { resolveRuntimeDeployment } from "../src/lib/deploymentConfig";
 import { issueJwt } from "../src/lib/jwt";
+import { verifyTelegramInitData } from "../src/lib/telegramAuth";
 
 const http = httpRouter();
 
@@ -30,9 +31,13 @@ async function handleDevAuth(
 	ctx: ActionCtx,
 	corsHeaders: Record<string, string>,
 ) {
-	if (process.env.ENVIRONMENT !== "development") {
+	const deployment = resolveRuntimeDeployment(process.env);
+	if (deployment.environment !== "development") {
 		return new Response(
-			JSON.stringify({ error: "Dev auth is only available in development" }),
+			JSON.stringify({
+				error: "Dev auth is only available in development",
+				code: "dev_auth_disabled",
+			}),
 			{ status: 403, headers: corsHeaders },
 		);
 	}
@@ -43,6 +48,7 @@ async function handleDevAuth(
 		return new Response(
 			JSON.stringify({
 				error: "User not found. Please start the bot first.",
+				code: "user_not_found",
 			}),
 			{ status: 404, headers: corsHeaders },
 		);
@@ -68,39 +74,45 @@ http.route({
 			const { initData } = (await request.json()) as { initData?: string };
 			if (!initData) {
 				return new Response(
-					JSON.stringify({ error: "Missing initData" }),
+					JSON.stringify({
+						error: "Missing initData",
+						code: "missing_initdata",
+					}),
 					{ status: 400, headers: corsHeaders },
 				);
 			}
 
-			const botToken = process.env.TELEGRAM_BOT_TOKEN;
+			resolveRuntimeDeployment(process.env);
+			const botToken = process.env.TELEGRAM_BOT_TOKEN?.trim();
 			if (!botToken) {
 				return new Response(
-					JSON.stringify({ error: "Server configuration error" }),
+					JSON.stringify({
+						error: "Server configuration error",
+						code: "configuration",
+					}),
 					{ status: 500, headers: corsHeaders },
 				);
 			}
-
-			const verifyResult = await verifyTelegramInitData(initData, botToken);
-			if (!verifyResult.success) {
+			const authResult = await verifyTelegramInitData(initData, botToken);
+			if (!authResult.success) {
 				return new Response(
-					JSON.stringify({ error: verifyResult.error }),
-					{ status: verifyResult.status, headers: corsHeaders },
+					JSON.stringify({
+						error: authResult.error,
+						code: authResult.code,
+					}),
+					{ status: authResult.status, headers: corsHeaders },
 				);
 			}
 
-			const telegramUser = verifyResult.user;
-			const telegramChatId = String(telegramUser.id);
-
-			const user = await ctx.runMutation(
-				internal.auth.getUserForTelegramAuth,
-				{ telegramChatId },
-			);
+			const user = await ctx.runMutation(internal.auth.getUserForTelegramAuth, {
+				telegramChatId: String(authResult.user.id),
+			});
 
 			if (!user) {
 				return new Response(
 					JSON.stringify({
 						error: "User not found. Please start the bot first.",
+						code: "user_not_found",
 					}),
 					{ status: 404, headers: corsHeaders },
 				);
@@ -115,10 +127,10 @@ http.route({
 		} catch (error) {
 			const message =
 				error instanceof Error ? error.message : "Authentication failed";
-			return new Response(JSON.stringify({ error: message }), {
-				status: 500,
-				headers: corsHeaders,
-			});
+			return new Response(
+				JSON.stringify({ error: message, code: "configuration" }),
+				{ status: 500, headers: corsHeaders },
+			);
 		}
 	}),
 });
@@ -147,10 +159,10 @@ http.route({
 		} catch (error) {
 			const message =
 				error instanceof Error ? error.message : "Dev auth failed";
-			return new Response(JSON.stringify({ error: message }), {
-				status: 500,
-				headers: corsHeaders,
-			});
+			return new Response(
+				JSON.stringify({ error: message, code: "configuration" }),
+				{ status: 500, headers: corsHeaders },
+			);
 		}
 	}),
 });
@@ -171,27 +183,37 @@ http.route({
 	method: "POST",
 	handler: httpAction(async (ctx, request) => {
 		try {
-			const secretToken = request.headers.get(
-				"x-telegram-bot-api-secret-token",
-			);
-			const configuredSecret = process.env.TELEGRAM_WEBHOOK_SECRET;
+			const secretToken = request.headers
+				.get("x-telegram-bot-api-secret-token")
+				?.trim();
+			const configuredSecret = process.env.TELEGRAM_WEBHOOK_SECRET?.trim();
 
 			if (!configuredSecret) {
 				console.error("TELEGRAM_WEBHOOK_SECRET is not set");
 				return new Response("Server Configuration Error", { status: 500 });
 			}
 
-			if (secretToken !== configuredSecret) {
+			if (!secretToken || secretToken !== configuredSecret) {
 				console.error("Unauthorized webhook attempt");
 				return new Response("Unauthorized", { status: 403 });
 			}
+
+			// Validate the receiving deployment before any Telegram write path.
+			resolveRuntimeDeployment(process.env);
 
 			const body = (await request.json()) as {
 				message?: unknown;
 				callback_query?: unknown;
 			};
 
-			console.log("Webhook received:", JSON.stringify(body, null, 2));
+			console.log(
+				"Webhook received:",
+				body.message
+					? "message"
+					: body.callback_query
+						? "callback_query"
+						: "empty",
+			);
 
 			if (body.message) {
 				await ctx.runAction(internal.telegram.handleTelegramMessage, {

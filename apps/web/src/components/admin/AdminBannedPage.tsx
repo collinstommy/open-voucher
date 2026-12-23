@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useConvex } from "convex/react";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
+import { useAdminTarget } from "@/hooks/useAdminTarget";
 import { formatDateTime } from "@/lib/utils";
 
 const UPLOAD_WARNING_MESSAGE =
@@ -19,6 +20,7 @@ function requireToken(token: string | null): string {
 
 export function AdminBannedPage() {
 	const { token } = useAdminAuth();
+	const { basePath } = useAdminTarget();
 	const convex = useConvex();
 	const queryClient = useQueryClient();
 
@@ -130,7 +132,7 @@ export function AdminBannedPage() {
 										<div className="msg-head">
 											<Link
 												className="msg-user"
-												to="/admin/users/$userId"
+												to={`${basePath}/users/$userId`}
 												params={{ userId: user._id }}
 											>
 												{user.firstName || user.username || "Unknown user"}
@@ -203,7 +205,7 @@ export function AdminBannedPage() {
 										<div className="msg-head">
 											<Link
 												className="msg-user"
-												to="/admin/users/$userId"
+												to={`${basePath}/users/$userId`}
 												params={{ userId: user._id }}
 											>
 												{user.firstName || user.username || "Unknown user"}

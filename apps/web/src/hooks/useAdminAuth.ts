@@ -1,21 +1,33 @@
 import { api } from "@open-voucher/backend/convex/_generated/api";
 import { useConvex } from "convex/react";
 import { useCallback, useEffect, useState } from "react";
-import { getDeployment } from "@/components/EnvironmentDropdown";
-
-function getTokenKey(): string {
-	return `admin-token-${getDeployment()}`;
-}
+import { getActiveDeploymentTarget } from "@/lib/webDeployment";
+import { useActiveDeploymentTarget } from "@/auth/JwtAuthProvider";
+import { getRouteTargetKey } from "@/lib/routing";
+import {
+	clearStoredAdminToken,
+	readStoredAdminToken,
+	writeStoredAdminToken,
+} from "@/lib/authSession";
 
 export function useAdminAuth() {
 	const convex = useConvex();
 	const [token, setToken] = useState<string | null>(null);
 	const [isValid, setIsValid] = useState(false);
 	const [isLoading, setIsLoading] = useState(true);
+	const target = useActiveDeploymentTarget();
+	const targetKey = getRouteTargetKey(target);
 
 	useEffect(() => {
-		const tokenKey = getTokenKey();
-		const storedToken = localStorage.getItem(tokenKey);
+		let cancelled = false;
+		setToken(null);
+		setIsValid(false);
+		setIsLoading(true);
+
+		const storedToken = readStoredAdminToken(localStorage, {
+			region: target.region,
+			environment: target.environment,
+		});
 		if (!storedToken) {
 			setIsLoading(false);
 			return;
@@ -24,40 +36,57 @@ export function useAdminAuth() {
 		convex
 			.query(api.admin.checkSession, { token: storedToken })
 			.then((session) => {
+				if (cancelled) return;
 				if (session?.valid) {
 					setToken(storedToken);
 					setIsValid(true);
 				} else {
-					localStorage.removeItem(tokenKey);
+					clearStoredAdminToken(localStorage, {
+						region: target.region,
+						environment: target.environment,
+					});
 				}
 			})
 			.catch(() => {
-				localStorage.removeItem(tokenKey);
+				if (!cancelled) {
+					clearStoredAdminToken(localStorage, {
+						region: target.region,
+						environment: target.environment,
+					});
+				}
 			})
 			.finally(() => {
-				setIsLoading(false);
+				if (!cancelled) setIsLoading(false);
 			});
-	}, [convex]);
+
+		return () => {
+			cancelled = true;
+		};
+	}, [convex, target.environment, target.region]);
 
 	const login = useCallback(
 		async (password: string) => {
 			const result = await convex.mutation(api.admin.login, { password });
-			localStorage.setItem(getTokenKey(), result.token);
-			setToken(result.token);
-			setIsValid(true);
+			writeStoredAdminToken(localStorage, target, result.token);
+			if (getRouteTargetKey(getActiveDeploymentTarget()) === targetKey) {
+				setToken(result.token);
+				setIsValid(true);
+			}
 			return result;
 		},
-		[convex],
+		[convex, target, targetKey],
 	);
 
 	const logout = useCallback(async () => {
 		if (token) {
 			await convex.mutation(api.admin.logout, { token });
 		}
-		localStorage.removeItem(getTokenKey());
-		setToken(null);
-		setIsValid(false);
-	}, [convex, token]);
+		clearStoredAdminToken(localStorage, target);
+		if (getRouteTargetKey(getActiveDeploymentTarget()) === targetKey) {
+			setToken(null);
+			setIsValid(false);
+		}
+	}, [convex, target, targetKey, token]);
 
-	return { token, isValid, isLoading, login, logout };
+	return { token, isValid, isLoading, login, logout, target };
 }

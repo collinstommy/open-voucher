@@ -2,6 +2,7 @@ import { paginationOptsValidator } from "convex/server";
 import { v } from "convex/values";
 import { assertValidSession } from "../src/lib/adminAuth";
 import { stripBarcodeSpaces } from "../src/lib/barcode";
+import { resolveRuntimeDeployment } from "../src/lib/deploymentConfig";
 import { adminQuery } from "./adminGuards";
 import {
 	ensureDunnesTokens,
@@ -18,10 +19,20 @@ import type { Id } from "./_generated/dataModel";
 import { action, internalMutation, internalQuery } from "./_generated/server";
 
 type DetailsResult = {
-	outcome: "not-configured" | "no-barcode" | "checked" | "error";
+	outcome: "disabled" | "not-configured" | "no-barcode" | "checked" | "error";
 	label: string;
 	response: unknown;
 };
+
+function isRetailerLookupEnabled(): boolean {
+	return resolveRuntimeDeployment(process.env).region === "ie";
+}
+
+function assertRetailerLookupEnabled(): void {
+	if (!isRetailerLookupEnabled()) {
+		throw new Error("Retailer lookups are disabled for Northern Ireland.");
+	}
+}
 
 export const getBarcode = internalQuery({
 	args: { voucherId: v.id("vouchers") },
@@ -48,6 +59,7 @@ export const saveCheck = internalMutation({
 		rawJson: v.string(),
 	},
 	handler: async (ctx, args) => {
+		assertRetailerLookupEnabled();
 		await ctx.db.insert("voucherChecks", {
 			voucherId: args.voucherId,
 			userId: args.userId,
@@ -61,6 +73,7 @@ export const saveCheck = internalMutation({
 export const getSession = internalQuery({
 	args: { username: v.string() },
 	handler: async (ctx, { username }) => {
+		if (!isRetailerLookupEnabled()) return null;
 		const session = await ctx.db
 			.query("dunnesSessions")
 			.withIndex("by_username", (q) => q.eq("username", username))
@@ -84,6 +97,7 @@ export const saveSession = internalMutation({
 		expiresAtMs: v.number(),
 	},
 	handler: async (ctx, args) => {
+		assertRetailerLookupEnabled();
 		const existing = await ctx.db
 			.query("dunnesSessions")
 			.withIndex("by_username", (q) => q.eq("username", args.username))
@@ -129,6 +143,7 @@ async function authorizedLink(
 		expiresAtMs: number;
 	} | null,
 ): Promise<{ tokens: DunnesTokens; responses: DunnesHttpResult[] }> {
+	assertRetailerLookupEnabled();
 	const tokens = await ensureDunnesTokens({
 		stored,
 		username,
@@ -169,6 +184,16 @@ export const getVoucherDetails = action({
 			},
 		);
 		assertValidSession(session);
+
+		if (!isRetailerLookupEnabled()) {
+			const result: DetailsResult = {
+				outcome: "disabled",
+				label: "Retailer lookups are disabled for Northern Ireland.",
+				response: null,
+			};
+			logDetails({ voucherId, ...result });
+			return result;
+		}
 
 		const username = process.env.DUNNES_USERNAME;
 		const password = process.env.DUNNES_PASSWORD;
@@ -261,6 +286,9 @@ export const getVoucherDetails = action({
 export const listVoucherChecks = adminQuery({
 	args: { paginationOpts: paginationOptsValidator },
 	handler: async (ctx, { paginationOpts }) => {
+		if (!isRetailerLookupEnabled()) {
+			return { page: [], isDone: true, continueCursor: "" };
+		}
 		const results = await ctx.db
 			.query("voucherChecks")
 			.order("desc")

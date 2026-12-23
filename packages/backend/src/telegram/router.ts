@@ -1,4 +1,5 @@
 import type { ActionCtx } from "../../convex/_generated/server";
+import type { ResolvedDeployment } from "../lib/regionalConfig";
 import type { BotAdapter } from "./botAdapter";
 
 export const CALLBACK_KINDS = {
@@ -44,6 +45,7 @@ export type CallbackEvent =
 
 export interface CallbackContext {
 	ctx: ActionCtx;
+	deployment: ResolvedDeployment;
 	chatId: string;
 	telegramUserId: string;
 	callbackId: string;
@@ -102,7 +104,12 @@ export function parseCallbackData(data: string): CallbackEvent | null {
 }
 
 export function reportData(
-	kind: "report_init" | "report_confirm" | "report_replacement_yes" | "report_replacement_no" | "report_cancel",
+	kind:
+		| "report_init"
+		| "report_confirm"
+		| "report_replacement_yes"
+		| "report_replacement_no"
+		| "report_cancel",
 	voucherId: string,
 ): string {
 	return JSON.stringify({ k: CALLBACK_KINDS[kind], v: voucherId });

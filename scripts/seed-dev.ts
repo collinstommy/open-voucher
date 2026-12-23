@@ -3,7 +3,11 @@
 // Usage: bun scripts/seed-dev.ts [--chat-id <id>] [--deployment <name>] [--reset]
 import { createCanvas, type SKRSContext2D } from "@napi-rs/canvas";
 
-const DEFAULT_DEPLOYMENT = "fastidious-okapi-116";
+const REGION_DEPLOYMENTS = {
+	ie: "fastidious-okapi-116",
+	ni: "unique-hamster-81",
+} as const;
+type Region = keyof typeof REGION_DEPLOYMENTS;
 const BACKEND_DIR = new URL("../packages/backend", import.meta.url).pathname;
 const DAY_MS = 86_400_000;
 
@@ -164,7 +168,7 @@ function drawBarcode(
 	}
 }
 
-function drawVoucher(spec: SeedVoucherSpec): Buffer {
+function drawVoucher(spec: SeedVoucherSpec, symbol: string): Buffer {
 	const canvas = createCanvas(600, 540);
 	const ctx = canvas.getContext("2d") as SKRSContext2D;
 
@@ -187,7 +191,7 @@ function drawVoucher(spec: SeedVoucherSpec): Buffer {
 
 	ctx.textAlign = "center";
 	ctx.font = "bold 46px sans-serif";
-	ctx.fillText(`€${spec.type} OFF €${threshold}`, 300, 175);
+	ctx.fillText(`${symbol}${spec.type} OFF ${symbol}${threshold}`, 300, 175);
 	ctx.font = "bold 30px sans-serif";
 	ctx.fillText(`Expires ${WEEKDAYS[new Date(expiry).getUTCDay()]}`, 300, 220);
 	ctx.font = "24px sans-serif";
@@ -198,7 +202,11 @@ function drawVoucher(spec: SeedVoucherSpec): Buffer {
 	);
 	ctx.fillStyle = "#888888";
 	ctx.font = "20px sans-serif";
-	ctx.fillText(`When you spend €${threshold} or more on Groceries.`, 300, 290);
+	ctx.fillText(
+		`When you spend ${symbol}${threshold} or more on Groceries.`,
+		300,
+		290,
+	);
 
 	drawBarcode(ctx, spec.barcode, 300, 320, 90);
 
@@ -274,21 +282,39 @@ function parseResult<T>(stdout: string): T {
 	}
 }
 
-function parseArgs(): { chatId?: string; deployment: string; reset: boolean } {
+function parseArgs(): {
+	chatId?: string;
+	deployment: string;
+	region: Region;
+	reset: boolean;
+} {
 	let chatId: string | undefined;
-	let deployment = DEFAULT_DEPLOYMENT;
+	let deployment: string | undefined;
+	let region: Region = "ie";
 	let reset = false;
 	const argv = process.argv.slice(2);
 	for (let i = 0; i < argv.length; i++) {
 		if (argv[i] === "--chat-id") chatId = argv[++i];
 		else if (argv[i] === "--deployment") deployment = argv[++i];
-		else if (argv[i] === "--reset") reset = true;
+		else if (argv[i] === "--region") {
+			const value = argv[++i];
+			if (value !== "ie" && value !== "ni") {
+				throw new Error(`Unknown region "${value}". Expected ie or ni.`);
+			}
+			region = value;
+		} else if (argv[i] === "--reset") reset = true;
 	}
-	return { chatId, deployment, reset };
+	return {
+		chatId,
+		deployment: deployment ?? REGION_DEPLOYMENTS[region],
+		region,
+		reset,
+	};
 }
 
 function main() {
-	const { chatId, deployment, reset } = parseArgs();
+	const { chatId, deployment, region, reset } = parseArgs();
+	const symbol = region === "ni" ? "£" : "€";
 
 	console.log(`Pre-flight: checking env on deployment ${deployment}...`);
 	const { stdout: envOut } = runConvex(
@@ -342,7 +368,7 @@ function main() {
 	const pngs = SEED_MIX.filter((spec) => !existing.has(spec.barcode)).map(
 		(spec) => ({
 			spec,
-			base64: drawVoucher(spec).toString("base64"),
+			base64: drawVoucher(spec, symbol).toString("base64"),
 		}),
 	);
 

@@ -1,9 +1,9 @@
 import { v } from "convex/values";
 import { getAdminMessages } from "../src/lib/adminMessages";
 import { internalMutation, internalQuery } from "./_generated/server";
-import { SIGNUP_BONUS } from "../src/lib/constants";
 import { userMutation, userQuery } from "./auth";
 import { applyCoinDelta } from "../src/lib/coinLedger";
+import { SIGNUP_BONUS } from "../src/lib/constants";
 import { messageIntentValidator } from "../src/lib/messageIntent";
 
 /**
@@ -41,7 +41,7 @@ export const createUser = internalMutation({
 			lastActiveAt: now,
 		});
 
-		await applyCoinDelta(ctx, {
+		const { newBalance } = await applyCoinDelta(ctx, {
 			userId,
 			delta: SIGNUP_BONUS,
 			type: "signup_bonus",
@@ -49,7 +49,7 @@ export const createUser = internalMutation({
 
 		return {
 			_id: userId,
-			coins: SIGNUP_BONUS,
+			coins: newBalance,
 			isBanned: false,
 		};
 	},

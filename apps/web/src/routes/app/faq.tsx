@@ -1,5 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
 import { FaqScreen } from "@/components/mini-app/pages/FaqScreen";
+import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/app/faq")({
 	validateSearch: (search: Record<string, unknown>) => ({

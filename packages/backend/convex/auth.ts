@@ -11,6 +11,7 @@ import {
 	customMutation,
 	customQuery,
 } from "convex-helpers/server/customFunctions";
+import { assertTokenClaimsMatchRuntimeDeployment } from "../src/lib/deploymentConfig";
 
 export async function getCurrentUserId(
 	ctx: QueryCtx | MutationCtx,
@@ -19,6 +20,7 @@ export async function getCurrentUserId(
 	if (!identity) {
 		throw new Error("Unauthorized: not authenticated");
 	}
+	assertTokenClaimsMatchRuntimeDeployment(identity);
 	return identity.subject as Id<"users">;
 }
 
@@ -58,9 +60,7 @@ export const getUserForDevAuth = internalMutation({
 
 		const user = await ctx.db
 			.query("users")
-			.withIndex("by_chat_id", (q) =>
-				q.eq("telegramChatId", telegramChatId),
-			)
+			.withIndex("by_chat_id", (q) => q.eq("telegramChatId", telegramChatId))
 			.first();
 
 		if (!user) {

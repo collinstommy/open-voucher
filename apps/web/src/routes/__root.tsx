@@ -11,11 +11,12 @@ import appCss from "../index.css?url";
 import type { QueryClient } from "@tanstack/react-query";
 import type { ConvexQueryClient } from "@convex-dev/react-query";
 import type { ConvexReactClient } from "convex/react";
+import { RouteTargetGuard } from "@/components/RouteTargetGuard";
 
 export interface RouterAppContext {
 	queryClient: QueryClient;
-	convexClient: ConvexReactClient;
-	convexQueryClient: ConvexQueryClient;
+	convexClient: ConvexReactClient | null;
+	convexQueryClient: ConvexQueryClient | null;
 }
 
 export const Route = createRootRouteWithContext<RouterAppContext>()({
@@ -50,7 +51,9 @@ function RootDocument() {
 				<HeadContent />
 			</head>
 			<body suppressHydrationWarning>
-				<Outlet />
+				<RouteTargetGuard>
+					<Outlet />
+				</RouteTargetGuard>
 				<Toaster richColors />
 				<TanStackRouterDevtools position="bottom-right" />
 				<Scripts />

@@ -1,4 +1,4 @@
-import { convexTest } from "convex-test";
+import { convexTest } from "./fixtures/convexTest";
 import { describe, expect, test } from "vitest";
 import { buildMessageAnalytics } from "../../src/lib/messageAnalytics";
 import schema from "../../convex/schema";

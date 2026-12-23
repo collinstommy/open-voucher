@@ -1,6 +1,7 @@
 import { api } from "@open-voucher/backend/convex/_generated/api";
 import type { Id } from "@open-voucher/backend/convex/_generated/dataModel";
 import { useConvexAuth, useQuery } from "convex/react";
+import { useJwtAuth } from "@/auth/JwtAuthProvider";
 import { useAuthBootstrap } from "./useAuthBootstrap";
 
 export type AppUser = {
@@ -13,6 +14,7 @@ export type AppUser = {
 };
 
 export function useUserAuth() {
+	const { jwt } = useJwtAuth();
 	const { isAuthenticated, isLoading: convexAuthLoading } = useConvexAuth();
 	const bootstrap = useAuthBootstrap();
 
@@ -24,6 +26,7 @@ export function useUserAuth() {
 	const isLoading =
 		convexAuthLoading ||
 		bootstrap.isLoading ||
+		(Boolean(jwt) && !isAuthenticated) ||
 		(isAuthenticated && user === undefined);
 
 	return {

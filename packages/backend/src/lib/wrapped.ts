@@ -3,12 +3,17 @@ import { parse } from "convex-helpers/validators";
 import type { Doc } from "../../convex/_generated/dataModel";
 import type { QueryCtx } from "../../convex/_generated/server";
 import { getMiniAppUrl } from "../telegram/keyboards";
+import { resolveTelegramDeployment } from "../telegram/regional";
 import type { audience } from "./broadcasts";
 
 const start = Date.UTC(2026, 0, 1);
 export const end = Date.UTC(2027, 0, 1) - 1;
 export const button = "View my 2026 Wrapped";
-export const appUrl = () => `${getMiniAppUrl().replace(/\/$/, "")}/wrapped`;
+export function appUrl() {
+	const deployment = resolveTelegramDeployment();
+	if (deployment.region !== "ie") throw new Error("Wrapped is only available in Ireland.");
+	return `${getMiniAppUrl(deployment)}/wrapped`;
+}
 
 const fields = {
 	claimed: v.number(),

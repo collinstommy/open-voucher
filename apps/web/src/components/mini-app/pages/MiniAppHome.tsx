@@ -1,20 +1,23 @@
 import { BalanceHero } from "@/components/mini-app/BalanceHero";
 import { MenuRow } from "@/components/mini-app/MenuRow";
 import { SharePanel } from "@/components/mini-app/SharePanel";
-import { MENU_ITEMS } from "@/components/mini-app/menuConfig";
+import { getMenuItems } from "@/components/mini-app/menuConfig";
+import { useMiniAppRoute } from "@/components/mini-app/MiniAppRouteContext";
 import { useUserAuth } from "@/hooks/useUserAuth";
 import { openDiscordLink } from "@/lib/openDiscordLink";
 import { openDonateLink } from "@/lib/openDonateLink";
 import { api } from "@open-voucher/backend/convex/_generated/api";
+import { getMiniAppShareContent } from "@/lib/miniAppContent";
 import { useMutation } from "convex/react";
 import { useEffect, useState } from "react";
 
-const SHARE_URL = "https://openvouchers.org/telegram";
-const SHARE_TEXT = "Swap and share Dunnes Vouchers using this Telegram bot";
-
 export function MiniAppHome() {
+	const route = useMiniAppRoute();
+	const { profile, environment } = route;
 	const [showShare, setShowShare] = useState(false);
 	const recordEvent = useMutation(api.analytics.recordEvent);
+	const menuItems = getMenuItems(profile, environment);
+	const share = getMiniAppShareContent(profile, environment);
 
 	const handleMenuClick = (id: string) => {
 		recordEvent({ action: `menu_click:${id}` });
@@ -35,28 +38,28 @@ export function MiniAppHome() {
 
 	useEffect(() => {
 		recordEvent({ action: "page_view_app_menu" });
-	}, []);
+	}, [recordEvent]);
 	if (!user) return null;
 
 	return (
 		<div className="flex flex-col flex-1 min-h-0">
 			<BalanceHero coins={user.coins} />
 			<div className="flex-1 p-4 space-y-3 bg-white overflow-auto">
-			{MENU_ITEMS.map((item) => (
-				<MenuRow
-					key={item.id}
-					item={item}
-					onExternalClick={() => handleMenuClick(item.id)}
-					onItemClick={handleMenuClick}
-				/>
-			))}
+				{menuItems.map((item) => (
+					<MenuRow
+						key={item.id}
+						item={item}
+						onExternalClick={() => handleMenuClick(item.id)}
+						onItemClick={handleMenuClick}
+					/>
+				))}
 			</div>
 
 			<SharePanel
 				open={showShare}
 				onClose={() => setShowShare(false)}
-				url={SHARE_URL}
-				text={SHARE_TEXT}
+				url={share.url}
+				text={share.text}
 				onShare={handleShare}
 			/>
 		</div>

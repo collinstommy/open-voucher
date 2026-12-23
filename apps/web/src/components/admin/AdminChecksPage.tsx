@@ -2,6 +2,7 @@ import { api } from "@open-voucher/backend/convex/_generated/api";
 import { Link } from "@tanstack/react-router";
 import { usePaginatedQuery } from "convex/react";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
+import { useAdminTarget } from "@/hooks/useAdminTarget";
 import { formatDateTime } from "@/lib/utils";
 
 function prettyJson(raw: string): string {
@@ -27,14 +28,32 @@ function statusClass(status: string) {
 
 export function AdminChecksPage() {
 	const { token } = useAdminAuth();
+	const { capabilities, formatVoucherValue, basePath } = useAdminTarget();
 	const { results, status, loadMore } = usePaginatedQuery(
 		api.dunnesVoucherDetails.listVoucherChecks,
-		token ? { token } : "skip",
+		token && capabilities.retailerChecks ? { token } : "skip",
 		{ initialNumItems: 20 },
 	);
 
 	const isLoading = status === "LoadingFirstPage";
 	const isLoadingMore = status === "LoadingMore";
+
+	if (!capabilities.retailerChecks) {
+		return (
+			<div className="stack">
+				<div className="masthead">
+					<div>
+						<h1 className="display">Checks</h1>
+						<p className="lede">Retailer voucher lookups.</p>
+					</div>
+				</div>
+				<div className="empty">
+					Retailer checks are not available for Northern Ireland. Member reports
+					stay available in each user's report tabs.
+				</div>
+			</div>
+		);
+	}
 
 	return (
 		<div className="stack">
@@ -72,7 +91,7 @@ export function AdminChecksPage() {
 											<h2 className="display vvalue num">
 												{check.voucherType === null
 													? "Missing"
-													: `€${check.voucherType}`}
+													: formatVoucherValue(check.voucherType)}
 												<span>Voucher</span>
 											</h2>
 											{check.voucherStatus && (
@@ -87,7 +106,7 @@ export function AdminChecksPage() {
 										<p className="vuploader">
 											Checked by{" "}
 											<Link
-												to="/admin/users/$userId"
+												to={`${basePath}/users/$userId`}
 												params={{ userId: check.userId }}
 											>
 												<b>{check.userFirstName || check.userId}</b>

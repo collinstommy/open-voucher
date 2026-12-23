@@ -5,7 +5,7 @@
  * retention periods (90 days before marking, 30 days grace before deleting).
  */
 
-import { convexTest } from "convex-test";
+import { convexTest } from "./fixtures/convexTest";
 import { describe, expect, test } from "vitest";
 import schema from "../../convex/schema";
 import {
@@ -521,9 +521,7 @@ describe("Voucher Image Cleanup", () => {
 				expiryDate: now - 100 * MS_PER_DAY,
 			});
 
-			await t.run(async (ctx) =>
-				markVoucherImagesForDeletion(ctx, [id1, id2]),
-			);
+			await t.run(async (ctx) => markVoucherImagesForDeletion(ctx, [id1, id2]));
 
 			const v1 = await t.run(async (ctx) => ctx.db.get(id1));
 			const v2 = await t.run(async (ctx) => ctx.db.get(id2));

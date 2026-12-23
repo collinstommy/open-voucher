@@ -2,7 +2,7 @@
  * Report and Ban Flow Tests
  */
 
-import { convexTest } from "convex-test";
+import { convexTest } from "./fixtures/convexTest";
 import dayjs from "dayjs";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { api, internal } from "../../convex/_generated/api";
@@ -196,7 +196,10 @@ describe("Report Flow", () => {
 	test("a replacement leaves the fifth claim available but not a sixth", async () => {
 		const t = convexTest(schema, modules);
 		const uploaderId = await createUser(t, { telegramChatId: "uploader" });
-		const userId = await createUser(t, { telegramChatId: "claimer", coins: 100 });
+		const userId = await createUser(t, {
+			telegramChatId: "claimer",
+			coins: 100,
+		});
 		const claimed = () =>
 			createVoucher(t, {
 				type: "5",
@@ -332,10 +335,10 @@ describe("Report Flow", () => {
 		expect(replacementTx?.amount).toBe(0);
 		expect(replacementTx?.voucherId).toBe(replacementVoucherId);
 
-	const claimerAfterReplacement = await t.run(async (ctx) =>
-		ctx.db.get(claimerId2),
-	);
-	expect(claimerAfterReplacement?.coins).toBe(10);
+		const claimerAfterReplacement = await t.run(async (ctx) =>
+			ctx.db.get(claimerId2),
+		);
+		expect(claimerAfterReplacement?.coins).toBe(10);
 	});
 
 	test("requestReplacement refuses expired vouchers and refunds coins once", async () => {

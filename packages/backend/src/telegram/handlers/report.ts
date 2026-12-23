@@ -2,6 +2,7 @@ import dayjs from "dayjs";
 import advancedFormat from "dayjs/plugin/advancedFormat";
 import { internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
+import { formatMoney } from "../../lib/regionalConfig";
 import { on, reportData } from "../router";
 
 dayjs.extend(advancedFormat);
@@ -94,6 +95,8 @@ on("report_confirm", async (c, event, bot) => {
 		await bot.sendMessage(c.chatId, `⚠️ ${result.message}`);
 	} else if (result.status === "already_reported") {
 		await bot.sendMessage(c.chatId, `⚠️ ${result.message}`);
+	} else if (result.status === "banned") {
+		await bot.sendMessage(c.chatId, `🚫 ${result.message}`);
 	} else if (result.status === "reported") {
 		await bot.sendMessage(
 			c.chatId,
@@ -135,28 +138,22 @@ on("report_replacement_yes", async (c, event, bot) => {
 		return;
 	}
 
-	const result = await c.ctx.runMutation(
-		internal.vouchers.requestReplacement,
-		{
-			userId: user._id,
-			originalVoucherId: event.voucherId as Id<"vouchers">,
-		},
-	);
+	const result = await c.ctx.runMutation(internal.vouchers.requestReplacement, {
+		userId: user._id,
+		originalVoucherId: event.voucherId as Id<"vouchers">,
+	});
 
 	if (result.status === "replaced" && result.voucher) {
 		await bot.sendPhoto(
 			c.chatId,
 			result.voucher.imageUrl,
-			`🔄 <b>Here is a replacement €${result.voucher.type} voucher.</b>\n\nExpires: ${dayjs(result.voucher.expiryDate).format("MMM Do")}`,
+			`🔄 <b>Here is a replacement ${formatMoney(c.deployment.profile, Number(result.voucher.type))} voucher.</b>\n\nExpires: ${dayjs(result.voucher.expiryDate).format("MMM Do")}`,
 			{
 				inline_keyboard: [
 					[
 						{
 							text: "⚠️ Its not working",
-							callback_data: reportData(
-								"report_init",
-								result.voucher._id,
-							),
+							callback_data: reportData("report_init", result.voucher._id),
 						},
 					],
 				],
@@ -194,10 +191,7 @@ on("report_replacement_no", async (c, event, bot) => {
 			"✅ Your coins have been refunded. Thank you for reporting!",
 		);
 	} else {
-		await bot.sendMessage(
-			c.chatId,
-			"⚠️ Unable to process refund. Please contact support.",
-		);
+		await bot.sendMessage(c.chatId, "⚠️ Unable to process this refund.");
 	}
 });
 

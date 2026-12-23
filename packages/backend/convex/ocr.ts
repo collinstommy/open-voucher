@@ -2,8 +2,18 @@ import { v } from "convex/values";
 import dayjs from "dayjs";
 import { firstMatchingBarcode, stripBarcodeSpaces } from "../src/lib/barcode";
 import { applyCoinDelta } from "../src/lib/coinLedger";
-import { UPLOAD_REWARDS } from "../src/lib/constants";
+import {
+	SAME_DAY_CUTOFF_HOUR,
+	UPLOAD_REWARDS,
+	VOUCHER_OFFERS,
+} from "../src/lib/constants";
+import { resolveRuntimeDeployment } from "../src/lib/deploymentConfig";
 import { callGeminiApi } from "../src/lib/gemini";
+import {
+	formatMoney,
+	getCurrentHour,
+	type RegionalProfile,
+} from "../src/lib/regionalConfig";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import {
@@ -307,8 +317,11 @@ export const runImageOcrEval = internalAction({
 });
 
 // --- extract.ts ---
+type ObservedCurrency = "EUR" | "GBP" | "UNKNOWN";
+
 type ExtractedData = {
 	type: number;
+	currency?: string | null;
 	validFromDay?: number;
 	validFromMonth?: number;
 	expiryDay?: number;
@@ -322,6 +335,25 @@ type ParsedDates = {
 	validFrom: string | undefined;
 	expiryDate: string | undefined;
 };
+
+function normalizeObservedCurrency(value: unknown): ObservedCurrency {
+	if (typeof value !== "string") return "UNKNOWN";
+	const normalized = value.trim().toUpperCase();
+	if (!normalized) return "UNKNOWN";
+	if (
+		["EUR", "EURO", "EUROS"].includes(normalized) ||
+		normalized.includes("€")
+	) {
+		return "EUR";
+	}
+	if (
+		["GBP", "POUND", "POUNDS", "STERLING"].includes(normalized) ||
+		normalized.includes("£")
+	) {
+		return "GBP";
+	}
+	return "UNKNOWN";
+}
 
 /**
  * Clean up Gemini response to extract valid JSON
@@ -508,9 +540,11 @@ async function callApiForExtraction(
 async function extractVoucherData(
 	imageBase64: string,
 	currentDate: string,
+	profile: RegionalProfile,
 	useOpenRouter = false,
 ): Promise<{
 	type: number;
+	currency: ObservedCurrency;
 	validFrom: string | undefined;
 	expiryDate: string | undefined;
 	barcode: string | undefined;
@@ -518,7 +552,7 @@ async function extractVoucherData(
 	rawResponse: string;
 }> {
 	const currentYear = new Date(currentDate).getFullYear();
-	const prompt = buildPrompt(currentYear);
+	const prompt = buildPrompt(currentYear, profile);
 
 	for (let attempt = 0; attempt < 2; attempt++) {
 		let result: { text: string; raw: string };
@@ -549,6 +583,7 @@ async function extractVoucherData(
 			const cleanedText = cleanJsonResponse(result.text);
 			const normalizedText = cleanedText.replace(/(:\s*)0+(\d)/g, "$1$2");
 			const extracted: ExtractedData = JSON.parse(normalizedText);
+			const currency = normalizeObservedCurrency(extracted.currency);
 
 			console.log("Extracted (raw):", extracted);
 
@@ -569,6 +604,7 @@ async function extractVoucherData(
 
 			console.log("Extracted (final):", {
 				type: extracted.type,
+				currency,
 				validFrom,
 				expiryDate,
 				barcode: extracted.barcode,
@@ -576,6 +612,7 @@ async function extractVoucherData(
 
 			return {
 				type: extracted.type,
+				currency,
 				validFrom,
 				expiryDate,
 				barcode: extracted.barcode,
@@ -593,6 +630,7 @@ async function extractVoucherData(
 			// gets saved to failedUploads via storeVoucherFromOcr
 			return {
 				type: 0,
+				currency: "UNKNOWN",
 				validFrom: undefined,
 				expiryDate: undefined,
 				barcode: undefined,
@@ -605,6 +643,7 @@ async function extractVoucherData(
 	// Unreachable (the loop always returns or throws)
 	return {
 		type: 0,
+		currency: "UNKNOWN",
 		validFrom: undefined,
 		expiryDate: undefined,
 		barcode: undefined,
@@ -613,19 +652,20 @@ async function extractVoucherData(
 	};
 }
 
-function buildPrompt(currentYear: number): string {
-	return `You are analyzing an image of a voucher.
-We are ONLY looking for specific Dunnes Stores vouchers (Ireland) of these exact types:
-- €5 off €20
-- €5 off €25
-- €10 off €40
-- €10 off €50
-- €20 off €80
-- €20 off €100
+function buildPrompt(currentYear: number, profile: RegionalProfile): string {
+	const symbol = profile.currency.symbol;
+	const expectedOffers = VOUCHER_OFFERS.map(
+		(offer) => `- ${symbol}${offer.discount} off ${symbol}${offer.threshold}`,
+	).join("\n");
+	return `You are analyzing an image of a Dunnes Stores voucher.
+We are ONLY looking for specific Dunnes Stores vouchers in ${profile.currency.code}. Expected offers:
+${expectedOffers}
 
-Any other voucher type (e.g. "€1 off", "€3 off", product specific, or from other stores) is INVALID.
+Any other voucher type (e.g. "${symbol}1 off", "${symbol}3 off", product specific, or from other stores) is INVALID.
 
-Three+ vouchers are special: they are issued by Three mobile and say "with Three+" or "Three+" on them. They typically only have an expiry date ("valid until X") and NO start date. These ARE valid €5 off €25 vouchers and should return type "5".
+Report the currency actually printed on the voucher. Do NOT assume the expected currency from the barcode or region.
+
+Three+ vouchers are special: they are issued by Three mobile and say "with Three+" or "Three+" on them. They typically only have an expiry date ("valid until X") and NO start date. These ARE valid ${symbol}5 off ${symbol}25 vouchers and should return type "5".
 
 The date on the voucher is relative to the voucher issue date of ${currentYear}.
 
@@ -636,20 +676,22 @@ The date format on the voucher can vary:
 - "Valid until 31st March 2026" means ONLY an expiry date, no start date
 
 Extract ONLY the day and month numbers from the voucher validity range:
-1. **Type**: The discount amount (5, 10, or 20). For example, if the voucher says "SAVE €5" and "When you spend €25 or more", return "5". If it is NOT one of these specific amounts, return "0".
-2. **validFromDay**: Day of month for the START of validity range (e.g., "Valid 30 Dec - 5 Jan" → 30, "11/02/26" → 11). If there is no start date (e.g., "valid until X"), return null.
-3. **validFromMonth**: Month number for the START of validity range (e.g., "Valid 30 Dec - 5 Jan" → 12, "11/02/26" → 2 for February). If there is no start date, return null.
-4. **expiryDay**: Day of month for the END of validity range (e.g., "Valid 30 Dec - 5 Jan" → 5, "17/02/26" → 17, "valid until 31st March" → 31)
-5. **expiryMonth**: Month number for the END of validity range (e.g., "Valid 30 Dec - 5 Jan" → 1, "17/02/26" → 2 for February, "valid until 31st March" → 3)
-6. **expiryYear**: If the image shows a full date with year (e.g., "11/02/26"), extract the full year as 2026. Otherwise leave as null.
-7. **barcode**: The number below the barcode.
-8. **isThreePlus**: true if this is a Three+ voucher (says "Three+" or "with Three+"), false otherwise.
+1. **Type**: The discount amount (5, 10, or 20). For example, if the voucher says "SAVE ${symbol}5" and "When you spend ${symbol}25 or more", return "5". If it is NOT one of these specific amounts, return "0".
+2. **currency**: "EUR" for euro/€ vouchers, "GBP" for sterling/£ vouchers. If missing or unreadable, return "UNKNOWN".
+3. **validFromDay**: Day of month for the START of validity range (e.g., "Valid 30 Dec - 5 Jan" → 30, "11/02/26" → 11). If there is no start date (e.g. "valid until X"), return null.
+4. **validFromMonth**: Month number for the START of validity range (e.g., "Valid 30 Dec - 5 Jan" → 12, "11/02/26" → 2 for February). If there is no start date, return null.
+5. **expiryDay**: Day of month for the END of validity range (e.g., "Valid 30 Dec - 5 Jan" → 5, "17/02/26" → 17, "valid until 31st March" → 31)
+6. **expiryMonth**: Month number for the END of validity range (e.g., "Valid 30 Dec - 5 Jan" → 1, "17/02/26" → 2 for February, "valid until 31st March" → 3)
+7. **expiryYear**: If the image shows a full date with year (e.g., "11/02/26"), extract the full year as 2026. Otherwise leave as null.
+8. **barcode**: The number below the barcode.
+9. **isThreePlus**: true if this is a Three+ voucher (says "Three+" or "with Three+"), false otherwise.
 
 Return ONLY JSON:
-{"type": "10", "validFromDay": 11, "validFromMonth": 2, "expiryDay": 17, "expiryMonth": 2, "expiryYear": 2026, "barcode": "1234567890", "isThreePlus": false}
+{"type": "10", "currency": "EUR", "validFromDay": 11, "validFromMonth": 2, "expiryDay": 17, "expiryMonth": 2, "expiryYear": 2026, "barcode": "1234567890", "isThreePlus": false}
 
 If barcode is missing: null.
 If type is unknown or invalid: "0".
+If currency is missing or unknown: "UNKNOWN".
 If any date field is unknown: null.
 If the voucher only has "valid until" with no start date: set validFromDay and validFromMonth to null.`;
 }
@@ -713,6 +755,7 @@ async function callOpenRouterApi(
 export const extractFromImage = internalAction({
 	args: { imageStorageId: v.id("_storage") },
 	handler: async (ctx, { imageStorageId }) => {
+		const deployment = resolveRuntimeDeployment(process.env);
 		const imageUrl = await ctx.storage.getUrl(imageStorageId);
 		if (!imageUrl) {
 			throw new Error("Could not get image URL");
@@ -720,7 +763,7 @@ export const extractFromImage = internalAction({
 
 		const imageBase64 = await fetchImageAsBase64(imageUrl);
 		const currentDate = new Date().toISOString().split("T")[0];
-		return extractVoucherData(imageBase64, currentDate);
+		return extractVoucherData(imageBase64, currentDate, deployment.profile);
 	},
 });
 
@@ -731,9 +774,15 @@ export const extractFromUrl = internalAction({
 		useOpenRouter: v.optional(v.boolean()),
 	},
 	handler: async (_ctx, { imageUrl, currentDate, useOpenRouter }) => {
+		const deployment = resolveRuntimeDeployment(process.env);
 		const imageBase64 = await fetchImageAsBase64(imageUrl);
 		const dateToUse = currentDate ?? new Date().toISOString().split("T")[0];
-		return extractVoucherData(imageBase64, dateToUse, useOpenRouter ?? false);
+		return extractVoucherData(
+			imageBase64,
+			dateToUse,
+			deployment.profile,
+			useOpenRouter ?? false,
+		);
 	},
 });
 
@@ -744,7 +793,13 @@ export const extractFromBase64 = internalAction({
 		useOpenRouter: v.optional(v.boolean()),
 	},
 	handler: async (_ctx, { imageBase64, currentDate, useOpenRouter }) => {
-		return extractVoucherData(imageBase64, currentDate, useOpenRouter);
+		const deployment = resolveRuntimeDeployment(process.env);
+		return extractVoucherData(
+			imageBase64,
+			currentDate,
+			deployment.profile,
+			useOpenRouter ?? false,
+		);
 	},
 });
 
@@ -774,10 +829,12 @@ async function storePlaceholderVoucher(
 	userId: Id<"users">,
 	imageStorageId: Id<"_storage">,
 ) {
+	const deployment = resolveRuntimeDeployment(process.env);
 	const result = await ctx.runMutation(internal.ocr.storeVoucherFromOcr, {
 		userId,
 		imageStorageId,
 		type: "10",
+		currency: deployment.profile.currency.code,
 		expiryDate: dayjs().add(14, "day").format("YYYY-MM-DD"),
 		barcode: `DEV-${imageStorageId}`,
 		isThreePlus: false,
@@ -815,6 +872,7 @@ export const processVoucherImage = internalAction({
 				userId,
 				imageStorageId,
 				type: String(extracted.type),
+				currency: extracted.currency,
 				validFrom: extracted.validFrom || undefined,
 				expiryDate: extracted.expiryDate || undefined,
 				barcode: extracted.barcode || undefined,
@@ -857,6 +915,8 @@ type VoucherOcrFailureReason =
 	| "COULD_NOT_READ_AMOUNT"
 	| "COULD_NOT_READ_BARCODE"
 	| "COULD_NOT_READ_EXPIRY_DATE"
+	| "UNKNOWN_CURRENCY"
+	| "CURRENCY_MISMATCH"
 	| "INVALID_TYPE"
 	| "DUPLICATE_BARCODE"
 	| "UNKNOWN_ERROR";
@@ -892,6 +952,7 @@ export const storeVoucherFromOcr = internalMutation({
 		userId: v.id("users"),
 		imageStorageId: v.id("_storage"),
 		type: v.string(),
+		currency: v.optional(v.string()),
 		validFrom: v.optional(v.string()),
 		expiryDate: v.optional(v.string()),
 		barcode: v.optional(v.string()),
@@ -903,6 +964,7 @@ export const storeVoucherFromOcr = internalMutation({
 			userId,
 			imageStorageId,
 			type,
+			currency,
 			validFrom,
 			expiryDate,
 			barcode,
@@ -912,6 +974,27 @@ export const storeVoucherFromOcr = internalMutation({
 		const user = await ctx.db.get(userId);
 		if (!user) {
 			throw new Error("User not found");
+		}
+		const deployment = resolveRuntimeDeployment(process.env);
+		const { profile } = deployment;
+		const failUpload = async (reason: VoucherOcrFailureReason) => {
+			await recordFailedUpload(ctx, userId, imageStorageId, reason, {
+				rawResponse,
+				type,
+				barcode,
+				expiryDate,
+				validFrom,
+			});
+			await sendErrorMessage(ctx, user.telegramChatId, reason);
+			return { success: false as const, reason };
+		};
+
+		const observedCurrency = normalizeObservedCurrency(currency);
+		if (observedCurrency === "UNKNOWN") {
+			return await failUpload("UNKNOWN_CURRENCY");
+		}
+		if (observedCurrency !== profile.currency.code) {
+			return await failUpload("CURRENCY_MISMATCH");
 		}
 
 		const oneYearAgo = Date.now() - 365 * 24 * 60 * 60 * 1000;
@@ -925,15 +1008,9 @@ export const storeVoucherFromOcr = internalMutation({
 		const isExpiryDateValid =
 			expiryDate && dayjsExpiry.isValid() && dayjsExpiry.valueOf() > oneYearAgo;
 		const isAlreadyExpired = dayjsExpiry.isBefore(now, "day");
-		// Check if it's after 9 PM Irish time
-		const irishHour = Number(
-			new Intl.DateTimeFormat("en-IE", {
-				timeZone: "Europe/Dublin",
-				hour: "numeric",
-				hour12: false,
-			}).format(new Date()),
-		);
-		const isTooLateToday = dayjsExpiry.isSame(now, "day") && irishHour >= 21;
+		const isTooLateToday =
+			dayjsExpiry.isSame(now, "day") &&
+			getCurrentHour() >= SAME_DAY_CUTOFF_HOUR;
 		// Store at 22:59 UTC so it displays as the correct day in both UTC+0 and UTC+1
 		const expiryDateMs = Date.UTC(
 			dayjsExpiry.year(),
@@ -1072,6 +1149,7 @@ export const storeVoucherFromOcr = internalMutation({
 		const nowMs = Date.now();
 		const voucherId = await ctx.db.insert("vouchers", {
 			type,
+			currency: observedCurrency,
 			status: "available",
 			imageStorageId,
 			uploaderId: userId,
@@ -1108,7 +1186,7 @@ export const storeVoucherFromOcr = internalMutation({
 		if (user.telegramChatId) {
 			await ctx.scheduler.runAfter(0, internal.telegram.sendMessageAction, {
 				chatId: user.telegramChatId,
-				text: `✅ <b>Voucher Accepted!</b>\n\nThanks for sharing a €${type} voucher.\nCoins earned: +${reward}\nNew balance: ${newBalance}`,
+				text: `✅ <b>Voucher Accepted!</b>\n\nThanks for sharing a ${formatMoney(profile, Number(type))} voucher.\nCoins earned: +${reward}\nNew balance: ${newBalance}`,
 			});
 		}
 
@@ -1127,17 +1205,25 @@ async function sendErrorMessage(
 	expiryDate?: number,
 ) {
 	if (!chatId) return;
+	const { profile } = resolveRuntimeDeployment(process.env);
+	const symbol = profile.currency.symbol;
 	let message = "❌ <b>Voucher Processing Failed</b>\n\n";
 
 	switch (reason) {
 		case "COULD_NOT_READ_AMOUNT":
-			message += `We couldn't determine the voucher amount (e.g., €5, €10, €20). Please make sure the value is clear in the photo.`;
+			message += `We couldn't determine the voucher amount (e.g., ${formatMoney(profile, 5)}, ${formatMoney(profile, 10)}, ${formatMoney(profile, 20)}). Please make sure the value is clear in the photo.`;
 			break;
 		case "COULD_NOT_READ_EXPIRY_DATE":
 			message += `We couldn't determine the expiry date. Please make sure it's clear in the photo.`;
 			break;
 		case "COULD_NOT_READ_BARCODE":
 			message += `We couldn't read the barcode. Please ensure it's fully visible and clear.`;
+			break;
+		case "UNKNOWN_CURRENCY":
+			message += `We couldn't determine the voucher currency. This bot only accepts ${profile.currency.code} vouchers. Please upload a clear photo showing the printed currency.`;
+			break;
+		case "CURRENCY_MISMATCH":
+			message += `This voucher is not in ${profile.currency.code}. This bot only accepts ${profile.currency.code} (${symbol}) vouchers.`;
 			break;
 		case "EXPIRED": {
 			const dateStr = expiryDate
@@ -1150,12 +1236,11 @@ async function sendErrorMessage(
 			const todayDateStr = expiryDate
 				? dayjs(expiryDate).format("DD-MM-YYYY")
 				: "today";
-			message += `This voucher expires ${todayDateStr}, but it's after 9 PM. Vouchers expiring today can only be uploaded before 9 PM.`;
+			message += `This voucher expires ${todayDateStr}, but it's after ${SAME_DAY_CUTOFF_HOUR - 12} PM. Vouchers expiring today can only be uploaded before ${SAME_DAY_CUTOFF_HOUR - 12} PM.`;
 			break;
 		}
 		case "INVALID_TYPE":
-			message +=
-				"This voucher does not appear to be a valid €5, €10, or €20 Dunnes voucher. We only accept these specific general spend vouchers.";
+			message += `This voucher does not appear to be a valid ${formatMoney(profile, 5)}, ${formatMoney(profile, 10)}, or ${formatMoney(profile, 20)} Dunnes voucher. We only accept these specific general spend vouchers.`;
 			break;
 		case "DUPLICATE_BARCODE":
 			message +=
@@ -1163,7 +1248,7 @@ async function sendErrorMessage(
 			break;
 		default:
 			message +=
-				"We encountered an unknown error while processing your voucher. Please try again or contact support.";
+				"We encountered an unknown error while processing your voucher. Please try again.";
 	}
 
 	await ctx.scheduler.runAfter(0, internal.telegram.sendMessageAction, {

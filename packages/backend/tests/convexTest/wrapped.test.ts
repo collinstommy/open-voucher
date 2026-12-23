@@ -18,7 +18,8 @@ beforeEach(() => {
 	vi.setSystemTime(now);
 	vi.stubEnv("ADMIN_PASSWORD", "test-admin-password");
 	vi.stubEnv("TELEGRAM_BOT_TOKEN", "mock");
-	vi.stubEnv("MINI_APP_URL", "https://example.org/app/");
+	vi.stubEnv("ENVIRONMENT", "development");
+	vi.stubEnv("REGION", "ie");
 	vi.stubGlobal("fetch", telegram);
 });
 afterEach(() => {
@@ -136,7 +137,7 @@ test("sends the reviewed invitation once and keeps the snapshot private", async 
 				[
 					{
 						text: page.button,
-						web_app: { url: "https://example.org/app/wrapped" },
+						web_app: { url: "https://dev.openvouchers.org/app/wrapped" },
 					},
 				],
 			],

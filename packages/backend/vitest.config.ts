@@ -11,8 +11,6 @@ export default defineConfig({
 		environment: "edge-runtime",
 		include: ["tests/convexTest/**/*.test.ts", "convex/**/*.test.ts"],
 		testTimeout: 10000,
-		// Ignore unhandled errors from scheduled functions running after tests
-		dangerouslyIgnoreUnhandledErrors: true,
 		server: {
 			deps: {
 				inline: ["convex-test"],

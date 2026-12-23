@@ -1,26 +1,47 @@
 import * as jose from "jose";
 import type { Id } from "../../convex/_generated/dataModel";
+import {
+	resolveRuntimeDeployment,
+	type RuntimeDeploymentEnv,
+} from "./deploymentConfig";
+import {
+	JWT_ALGORITHM,
+	JWT_AUDIENCE,
+	JWT_ISSUER,
+	JWT_PRIVATE_KEY_ENV,
+	resolveJwtJwksForDeployment,
+	resolveJwtKid,
+} from "./jwtConfig";
 
-const ISSUER = "https://www.openvouchers.org";
-const AUDIENCE = "open-voucher";
 export const JWT_EXPIRY = "30d";
 
-export async function issueJwt(userId: Id<"users">): Promise<string> {
-	const privateKeyPem = process.env.JWT_PRIVATE_KEY;
-	if (!privateKeyPem) throw new Error("JWT_PRIVATE_KEY not configured");
-	const kid =
-		process.env.ENVIRONMENT === "development"
-			? process.env.JWT_KEY_ID
-			: "open-voucher-key-1";
-	if (!kid) throw new Error("JWT_KEY_ID is required for development");
+export async function issueJwt(
+	userId: Id<"users">,
+	env: RuntimeDeploymentEnv & {
+		readonly JWT_PRIVATE_KEY?: string | null;
+		readonly JWT_KEY_ID?: string | null;
+	} = process.env,
+): Promise<string> {
+	const deployment = resolveRuntimeDeployment(env);
+	const privateKeyPem = env.JWT_PRIVATE_KEY?.trim();
+	if (!privateKeyPem) {
+		throw new Error(
+			`${JWT_PRIVATE_KEY_ENV} is not configured for the ${deployment.region} ${deployment.environment} deployment.`,
+		);
+	}
+	const jwks = resolveJwtJwksForDeployment(deployment, env);
+	const kid = resolveJwtKid(env.JWT_KEY_ID, jwks);
 
-	const privateKey = await jose.importPKCS8(privateKeyPem, "RS256");
+	const privateKey = await jose.importPKCS8(privateKeyPem, JWT_ALGORITHM);
 
-	return await new jose.SignJWT({})
-		.setProtectedHeader({ alg: "RS256", kid })
+	return await new jose.SignJWT({
+		region: deployment.region,
+		environment: deployment.environment,
+	})
+		.setProtectedHeader({ alg: JWT_ALGORITHM, kid })
 		.setSubject(userId)
-		.setIssuer(ISSUER)
-		.setAudience(AUDIENCE)
+		.setIssuer(JWT_ISSUER)
+		.setAudience(JWT_AUDIENCE)
 		.setIssuedAt()
 		.setExpirationTime(JWT_EXPIRY)
 		.sign(privateKey);

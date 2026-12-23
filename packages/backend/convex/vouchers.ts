@@ -3,6 +3,8 @@ import dayjs from "dayjs";
 import { firstMatchingBarcode } from "../src/lib/barcode";
 import { applyCoinDelta } from "../src/lib/coinLedger";
 import { CLAIM_COSTS, UPLOAD_REWARDS } from "../src/lib/constants";
+import { resolveRuntimeDeployment } from "../src/lib/deploymentConfig";
+import { formatMoney } from "../src/lib/regionalConfig";
 import { recalculateReportCounts } from "../src/lib/reportCounts";
 import { reportCountsTowardLimits } from "../src/lib/reportOutcome";
 import { internal } from "./_generated/api";
@@ -38,9 +40,9 @@ function canReportClaimedVoucher(
 	return getVoucherExpiryCalendarDay(expiryDate) >= getIrishCalendarDay(now);
 }
 
-function pickVoucherFromEarliestDay<
-	T extends { expiryDate: number },
->(vouchers: T[]): T | undefined {
+function pickVoucherFromEarliestDay<T extends { expiryDate: number }>(
+	vouchers: T[],
+): T | undefined {
 	if (vouchers.length === 0) return undefined;
 	const earliestExpiry = Math.min(...vouchers.map((v) => v.expiryDate));
 	const earliestDay = Math.floor(earliestExpiry / 86_400_000);
@@ -110,6 +112,7 @@ export const requestVoucher = internalMutation({
 		type: v.union(v.literal("5"), v.literal("10"), v.literal("20")),
 	},
 	handler: async (ctx, { userId, type }) => {
+		const { profile } = resolveRuntimeDeployment(process.env);
 		const user = await ctx.db.get(userId);
 		if (!user) {
 			throw new Error("User not found");
@@ -173,7 +176,7 @@ export const requestVoucher = internalMutation({
 		if (vouchers.length === 0) {
 			return {
 				success: false,
-				error: `No €${type} vouchers currently available.`,
+				error: `No ${formatMoney(profile, Number(type))} vouchers currently available.`,
 			};
 		}
 
@@ -181,7 +184,7 @@ export const requestVoucher = internalMutation({
 		if (!voucher) {
 			return {
 				success: false,
-				error: `No €${type} vouchers currently available.`,
+				error: `No ${formatMoney(profile, Number(type))} vouchers currently available.`,
 			};
 		}
 

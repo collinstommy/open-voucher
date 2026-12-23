@@ -1,5 +1,7 @@
 import { AppHeader } from "@/components/mini-app/AppHeader";
+import { useMiniAppRoute } from "@/components/mini-app/MiniAppRouteContext";
 import { api } from "@open-voucher/backend/convex/_generated/api";
+import { getMiniAppAvailability } from "@/lib/miniAppContent";
 import { useQuery } from "convex/react";
 
 const statusStyles = {
@@ -8,22 +10,13 @@ const statusStyles = {
 	red: "bg-red-50 border-red-200 text-red-600",
 };
 
-type AvailabilityStatus = keyof typeof statusStyles;
-
-function getAvailabilityStatus(count: number): AvailabilityStatus {
-	if (count === 0) return "red";
-	if (count < 10) return "yellow";
-	return "green";
-}
-
-function formatAvailabilityLabel(count: number): string {
-	if (count === 0) return "None";
-	if (count < 10) return `Low · ${count}`;
-	return "Good availability";
-}
-
 export function AvailabilityScreen() {
+	const { profile } = useMiniAppRoute();
 	const availability = useQuery(api.vouchers.getVoucherAvailability);
+	const items =
+		availability !== undefined && availability !== null
+			? getMiniAppAvailability(profile, availability)
+			: [];
 
 	return (
 		<div className="flex flex-col flex-1 min-h-0">
@@ -39,21 +32,22 @@ export function AvailabilityScreen() {
 				)}
 				{availability && (
 					<div className="grid grid-cols-3 gap-2">
-						{(["5", "10", "20"] as const).map((denom) => {
-							const count = availability[denom];
-							const status = getAvailabilityStatus(count);
-							return (
-								<div
-									key={denom}
-									className={`rounded-xl border p-3 text-center ${statusStyles[status]}`}
-								>
-									<div className="text-lg font-bold">€{denom}</div>
-									<div className="text-[10px] mt-1 font-medium">
-										{formatAvailabilityLabel(count)}
+						{items.map((item) => (
+							<div
+								key={item.denomination}
+								className={`rounded-xl border p-3 text-center ${statusStyles[item.status]}`}
+							>
+								<div className="text-lg font-bold">{item.label}</div>
+								{item.offerSummary && (
+									<div className="mt-0.5 text-[10px] font-medium opacity-80">
+										{item.offerSummary}
 									</div>
+								)}
+								<div className="text-[10px] mt-1 font-medium">
+									{item.statusLabel}
 								</div>
-							);
-						})}
+							</div>
+						))}
 					</div>
 				)}
 			</div>

@@ -1,3 +1,5 @@
+import { getTelegramBotToken } from "./regional";
+
 export interface InlineKeyboardButton {
 	text: string;
 	callback_data?: string;
@@ -56,7 +58,7 @@ async function sendTelegramMessage(
 	text: string,
 	opts?: BotMessageOptions,
 ) {
-	const token = process.env.TELEGRAM_BOT_TOKEN;
+	const token = getTelegramBotToken();
 	if (!token) {
 		console.error("TELEGRAM_BOT_TOKEN is not set");
 		return;
@@ -88,7 +90,7 @@ async function sendTelegramMessage(
 }
 
 async function answerTelegramCallback(callbackQueryId: string, text?: string) {
-	const token = process.env.TELEGRAM_BOT_TOKEN;
+	const token = getTelegramBotToken();
 	if (!token) {
 		return;
 	}
@@ -114,7 +116,7 @@ async function editTelegramMessageText(
 	text: string,
 	opts?: { isPhoto?: boolean },
 ) {
-	const token = process.env.TELEGRAM_BOT_TOKEN;
+	const token = getTelegramBotToken();
 	if (!token) {
 		return;
 	}
@@ -145,7 +147,7 @@ async function sendTelegramPhoto(
 	caption: string,
 	opts?: BotMessageOptions,
 ): Promise<void> {
-	const token = process.env.TELEGRAM_BOT_TOKEN;
+	const token = getTelegramBotToken();
 	if (!token) {
 		return;
 	}

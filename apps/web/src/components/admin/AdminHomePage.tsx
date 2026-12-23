@@ -14,6 +14,7 @@ import {
 	YAxis,
 } from "recharts";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
+import { useAdminTarget } from "@/hooks/useAdminTarget";
 
 type CleanupResult = {
 	dryRun: boolean;
@@ -50,6 +51,7 @@ function todayKey() {
 
 export function AdminHomePage() {
 	const { token } = useAdminAuth();
+	const { denominations, formatVoucherValue } = useAdminTarget();
 	const convex = useConvex();
 	const queryClient = useQueryClient();
 	const [range, setRange] = useState<"all" | "30days">("30days");
@@ -113,10 +115,12 @@ export function AdminHomePage() {
 		},
 	});
 
-	const five = inventory.data?.vouchersByType["5"] ?? 0;
-	const ten = inventory.data?.vouchersByType["10"] ?? 0;
-	const twenty = inventory.data?.vouchersByType["20"] ?? 0;
-	const available = five + ten + twenty;
+	const countsByDenomination: Record<string, number> =
+		inventory.data?.vouchersByType ?? {};
+	const available = denominations.reduce(
+		(sum, denomination) => sum + (countsByDenomination[denomination] ?? 0),
+		0,
+	);
 	const totalUploaded = lifetimeStats.data?.totalUploaded ?? 0;
 	const claimedCount = lifetimeStats.data?.claimedCount ?? 0;
 	const claimRate =
@@ -170,21 +174,17 @@ export function AdminHomePage() {
 					</div>
 				) : (
 					<div className="inventory">
-						<Stock
-							label="€5 vouchers"
-							count={five}
-							share={shareOf(five, available)}
-						/>
-						<Stock
-							label="€10 vouchers"
-							count={ten}
-							share={shareOf(ten, available)}
-						/>
-						<Stock
-							label="€20 vouchers"
-							count={twenty}
-							share={shareOf(twenty, available)}
-						/>
+						{denominations.map((denomination) => {
+							const count = countsByDenomination[denomination] ?? 0;
+							return (
+								<Stock
+									key={denomination}
+									label={`${formatVoucherValue(denomination)} vouchers`}
+									count={count}
+									share={shareOf(count, available)}
+								/>
+							);
+						})}
 					</div>
 				)}
 			</section>

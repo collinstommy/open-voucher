@@ -1,21 +1,24 @@
 import { AppHeader } from "@/components/mini-app/AppHeader";
+import { useMiniAppRoute } from "@/components/mini-app/MiniAppRouteContext";
 import { api } from "@open-voucher/backend/convex/_generated/api";
+import {
+	getCoinsLabel,
+	getInvalidateUploadPrompt,
+	getVoucherImageAlt,
+	getVoucherTitle,
+} from "@/lib/miniAppContent";
 import { useMutation, useQuery } from "convex/react";
 import dayjs from "dayjs";
 
 export function MyUploadsScreen() {
+	const { profile } = useMiniAppRoute();
 	const uploads = useQuery(api.vouchers.getMyAvailableUploads);
-
 	const invalidate = useMutation(api.vouchers.invalidateMyUpload);
 
-	const handleInvalidate = (
-		item: NonNullable<typeof uploads>[number],
-	) => {
-		const confirmed = window.confirm(
-			`Mark this voucher as already used?\n\n€${item.type} voucher: ${item.barcodeNumber}\n\nThis will remove it from the pool and deduct ${item.coinValue} coins from your balance.`,
-		);
+	const handleInvalidate = (item: NonNullable<typeof uploads>[number]) => {
+		const confirmed = window.confirm(getInvalidateUploadPrompt(profile, item));
 		if (confirmed) {
-			invalidate({ voucherId: item._id });
+			void invalidate({ voucherId: item._id });
 		}
 	};
 
@@ -24,9 +27,7 @@ export function MyUploadsScreen() {
 			<AppHeader title="My Uploads" />
 			<div className="flex-1 overflow-auto bg-slate-50 p-4">
 				{uploads === undefined && (
-					<p className="text-sm text-slate-500 text-center py-8">
-						Loading...
-					</p>
+					<p className="text-sm text-slate-500 text-center py-8">Loading...</p>
 				)}
 				{uploads === null && (
 					<p className="text-sm text-red-600 text-center py-8">
@@ -50,17 +51,17 @@ export function MyUploadsScreen() {
 									{v.imageUrl && (
 										<img
 											src={v.imageUrl}
-											alt={`€${v.type} voucher`}
+											alt={getVoucherImageAlt(profile, v)}
 											className="w-full object-contain"
 										/>
 									)}
 									<div className="p-3 space-y-2">
 										<div className="flex items-center justify-between">
 											<span className="text-sm font-semibold text-slate-700">
-												€{v.type} voucher
+												{getVoucherTitle(profile, v)}
 											</span>
 											<span className="text-xs text-slate-400">
-												{v.coinValue} coins
+												{getCoinsLabel(v.coinValue)}
 											</span>
 										</div>
 										{isAvailable ? (
@@ -76,14 +77,8 @@ export function MyUploadsScreen() {
 											{v.barcodeNumber && (
 												<p className="font-mono">{v.barcodeNumber}</p>
 											)}
-											<p>
-												Expires{" "}
-												{dayjs(v.expiryDate).format("MMM D")}
-											</p>
-											<p>
-												Uploaded{" "}
-												{dayjs(v.createdAt).format("MMM D")}
-											</p>
+											<p>Expires {dayjs(v.expiryDate).format("MMM D")}</p>
+											<p>Uploaded {dayjs(v.createdAt).format("MMM D")}</p>
 										</div>
 										{isAvailable && (
 											<button

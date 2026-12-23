@@ -1,4 +1,4 @@
-import { convexTest } from "convex-test";
+import { convexTest } from "./fixtures/convexTest";
 import { describe, expect, test, vi } from "vitest";
 import { internal } from "../../convex/_generated/api";
 import schema from "../../convex/schema";
@@ -59,6 +59,7 @@ describe("storeVoucherFromOcr barcode spaces", () => {
 			userId,
 			imageStorageId,
 			type: "10",
+			currency: "EUR",
 			expiryDate: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString(),
 			validFrom: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
 			barcode: "2707338 3268 78",
@@ -93,6 +94,7 @@ describe("storeVoucherFromOcr barcode spaces", () => {
 			userId,
 			imageStorageId: firstImage,
 			type: "10",
+			currency: "EUR",
 			expiryDate,
 			validFrom,
 			barcode: "2707338326878",
@@ -102,6 +104,7 @@ describe("storeVoucherFromOcr barcode spaces", () => {
 			userId,
 			imageStorageId: secondImage,
 			type: "10",
+			currency: "EUR",
 			expiryDate,
 			validFrom,
 			barcode: "2707338 3268 78",
@@ -138,6 +141,7 @@ describe("storeVoucherFromOcr barcode spaces", () => {
 		});
 		await createVoucher(t, {
 			type: "10",
+			currency: "EUR",
 			uploaderId: userId,
 			barcodeNumber: storedBarcode,
 		});
@@ -150,6 +154,7 @@ describe("storeVoucherFromOcr barcode spaces", () => {
 			userId,
 			imageStorageId,
 			type: "10",
+			currency: "EUR",
 			expiryDate,
 			validFrom,
 			barcode: uploadBarcode,

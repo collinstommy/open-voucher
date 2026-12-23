@@ -4,10 +4,19 @@ import type { Id } from "@open-voucher/backend/convex/_generated/dataModel";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useConvex } from "convex/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
+import { getAdminBasePath } from "@/lib/routing";
+import { useAdminTarget } from "@/hooks/useAdminTarget";
 import { formatDate, formatDateTime } from "@/lib/utils";
+
+function requireToken(token: string | null): string {
+	if (!token) {
+		throw new Error("Not signed in");
+	}
+	return token;
+}
 
 const TABS = [
 	"transactions",
@@ -137,6 +146,7 @@ function voucherStatusClass(status: string) {
 
 function UserLink({
 	user,
+	region,
 }: {
 	user: {
 		_id: Id<"users">;
@@ -144,10 +154,11 @@ function UserLink({
 		firstName?: string;
 		telegramChatId?: string | null;
 	};
+	region: "ie" | "ni";
 }) {
 	return (
 		<Link
-			to="/admin/users/$userId"
+			to={`${getAdminBasePath(region)}/users/$userId`}
 			params={{ userId: user._id }}
 			className="u-name"
 		>
@@ -158,6 +169,7 @@ function UserLink({
 
 export function AdminUserDetailPage({ userId }: { userId: Id<"users"> }) {
 	const { token } = useAdminAuth();
+	const { target, targetKey, formatVoucherValue, basePath } = useAdminTarget();
 	const convex = useConvex();
 	const queryClient = useQueryClient();
 	const [messageText, setMessageText] = useState("");
@@ -168,18 +180,25 @@ export function AdminUserDetailPage({ userId }: { userId: Id<"users"> }) {
 	const [deductError, setDeductError] = useState<string | null>(null);
 	const [activeTab, setActiveTab] = useState<Tab>("transactions");
 
+	useEffect(() => {
+		setMessageText("");
+		setDeductAmount("");
+		setDeductError(null);
+		setActiveTab("transactions");
+	}, [targetKey]);
+
 	const { data, isLoading, error } = useQuery(
 		convexQuery(
 			api.adminUsers.getUserDetails,
-			token ? { token, userId: userId as Id<"users"> } : "skip",
+			token ? { token, userId } : "skip",
 		),
 	);
 
 	const banMutation = useMutation({
 		mutationFn: () =>
 			convex.mutation(api.adminUsers.banUser, {
-				token: token!,
-				userId: userId as Id<"users">,
+				token: requireToken(token),
+				userId,
 			}),
 		onSuccess: () => queryClient.invalidateQueries(),
 	});
@@ -187,8 +206,8 @@ export function AdminUserDetailPage({ userId }: { userId: Id<"users"> }) {
 	const flagForReviewMutation = useMutation({
 		mutationFn: () =>
 			convex.mutation(api.adminUsers.flagForReview, {
-				token: token!,
-				userId: userId as Id<"users">,
+				token: requireToken(token),
+				userId,
 			}),
 		onSuccess: () => queryClient.invalidateQueries(),
 	});
@@ -196,8 +215,8 @@ export function AdminUserDetailPage({ userId }: { userId: Id<"users"> }) {
 	const unbanMutation = useMutation({
 		mutationFn: () =>
 			convex.mutation(api.adminUsers.unbanUser, {
-				token: token!,
-				userId: userId as Id<"users">,
+				token: requireToken(token),
+				userId,
 			}),
 		onSuccess: () => queryClient.invalidateQueries(),
 	});
@@ -205,8 +224,8 @@ export function AdminUserDetailPage({ userId }: { userId: Id<"users"> }) {
 	const dismissFlagMutation = useMutation({
 		mutationFn: () =>
 			convex.mutation(api.adminUsers.dismissFlag, {
-				token: token!,
-				userId: userId as Id<"users">,
+				token: requireToken(token),
+				userId,
 			}),
 		onSuccess: () => queryClient.invalidateQueries(),
 	});
@@ -220,8 +239,8 @@ export function AdminUserDetailPage({ userId }: { userId: Id<"users"> }) {
 			deductionType: DeductionType;
 		}) =>
 			convex.mutation(api.adminUsers.deductUserCoins, {
-				token: token!,
-				userId: userId as Id<"users">,
+				token: requireToken(token),
+				userId,
 				amount,
 				deductionType,
 			}),
@@ -249,8 +268,8 @@ export function AdminUserDetailPage({ userId }: { userId: Id<"users"> }) {
 	const sendMessageMutation = useMutation({
 		mutationFn: (text: string) =>
 			convex.mutation(api.messages.sendMessageToUser, {
-				token: token!,
-				userId: userId as Id<"users">,
+				token: requireToken(token),
+				userId,
 				messageText: text,
 			}),
 		onSuccess: () => {
@@ -279,7 +298,7 @@ export function AdminUserDetailPage({ userId }: { userId: Id<"users"> }) {
 			newStatus: "expired" | "available";
 		}) =>
 			convex.mutation(api.adminVouchers.clearReportAndUpdateVoucher, {
-				token: token!,
+				token: requireToken(token),
 				reportId,
 				newVoucherStatus: newStatus,
 			}),
@@ -289,7 +308,7 @@ export function AdminUserDetailPage({ userId }: { userId: Id<"users"> }) {
 	const expireVoucherMutation = useMutation({
 		mutationFn: (voucherId: Id<"vouchers">) =>
 			convex.mutation(api.adminVouchers.expireVoucherAndDeductCoins, {
-				token: token!,
+				token: requireToken(token),
 				voucherId,
 			}),
 		onSuccess: () => queryClient.invalidateQueries(),
@@ -298,7 +317,7 @@ export function AdminUserDetailPage({ userId }: { userId: Id<"users"> }) {
 	const removeVoucherMutation = useMutation({
 		mutationFn: (voucherId: Id<"vouchers">) =>
 			convex.mutation(api.adminVouchers.removeVoucherAndReverseCoins, {
-				token: token!,
+				token: requireToken(token),
 				voucherId,
 			}),
 		onSuccess: () => queryClient.invalidateQueries(),
@@ -307,7 +326,7 @@ export function AdminUserDetailPage({ userId }: { userId: Id<"users"> }) {
 	const reverseClaimMutation = useMutation({
 		mutationFn: (voucherId: Id<"vouchers">) =>
 			convex.mutation(api.adminVouchers.reverseClaim, {
-				token: token!,
+				token: requireToken(token),
 				voucherId,
 			}),
 		onSuccess: () => queryClient.invalidateQueries(),
@@ -373,7 +392,7 @@ export function AdminUserDetailPage({ userId }: { userId: Id<"users"> }) {
 
 	return (
 		<div className="stack">
-			<Link to="/admin/users" className="link-btn">
+			<Link to={`${basePath}/users`} className="link-btn">
 				Back to users
 			</Link>
 
@@ -618,7 +637,7 @@ export function AdminUserDetailPage({ userId }: { userId: Id<"users"> }) {
 
 											const report = item.report;
 											const voucherLabel = report.voucher
-												? `€${report.voucher.type} voucher`
+												? `${formatVoucherValue(report.voucher.type)} voucher`
 												: "Voucher";
 
 											return (
@@ -638,7 +657,10 @@ export function AdminUserDetailPage({ userId }: { userId: Id<"users"> }) {
 																<>
 																	Uploaded by{" "}
 																	{report.uploader ? (
-																		<UserLink user={report.uploader} />
+																		<UserLink
+																			user={report.uploader}
+																			region={target.region}
+																		/>
 																	) : (
 																		"Unknown"
 																	)}
@@ -647,7 +669,10 @@ export function AdminUserDetailPage({ userId }: { userId: Id<"users"> }) {
 																<>
 																	Reported by{" "}
 																	{report.reporter ? (
-																		<UserLink user={report.reporter} />
+																		<UserLink
+																			user={report.reporter}
+																			region={target.region}
+																		/>
 																	) : (
 																		"Unknown"
 																	)}
@@ -698,7 +723,7 @@ export function AdminUserDetailPage({ userId }: { userId: Id<"users"> }) {
 									)}
 									<div className="mb-3">
 										<div className="mb-2 font-medium">
-											€{voucher.type} Voucher
+											{formatVoucherValue(voucher.type)} Voucher
 										</div>
 										<div className="mb-1 text-muted-foreground text-xs">
 											ID: {voucher._id}
@@ -723,7 +748,7 @@ export function AdminUserDetailPage({ userId }: { userId: Id<"users"> }) {
 													Claimed by:{" "}
 												</span>
 												<Link
-													to="/admin/users/$userId"
+													to={`${basePath}/users/$userId`}
 													params={{ userId: voucher.claimer._id }}
 													className="u-name"
 												>
@@ -803,7 +828,7 @@ export function AdminUserDetailPage({ userId }: { userId: Id<"users"> }) {
 									)}
 									<div className="mb-3">
 										<div className="mb-2 font-medium">
-											€{voucher.type} Voucher
+											{formatVoucherValue(voucher.type)} Voucher
 										</div>
 										<div className="mb-1 text-muted-foreground text-xs">
 											ID: {voucher._id}
@@ -835,7 +860,7 @@ export function AdminUserDetailPage({ userId }: { userId: Id<"users"> }) {
 													Uploaded by:{" "}
 												</span>
 												<Link
-													to="/admin/users/$userId"
+													to={`${basePath}/users/$userId`}
 													params={{ userId: voucher.uploader._id }}
 													className="u-name"
 												>
@@ -923,7 +948,7 @@ export function AdminUserDetailPage({ userId }: { userId: Id<"users"> }) {
 											<div className="mb-1 text-sm">
 												<span className="font-medium">Extracted Type: </span>
 												<span className="text-muted-foreground">
-													€{upload.extractedType}
+													{formatVoucherValue(upload.extractedType)}
 												</span>
 											</div>
 										)}
@@ -978,7 +1003,9 @@ export function AdminUserDetailPage({ userId }: { userId: Id<"users"> }) {
 									)}
 									<div className="mb-3">
 										<div className="mb-2 font-medium">
-											€{report.voucher?.type} Voucher
+											{report.voucher
+												? `${formatVoucherValue(report.voucher.type)} Voucher`
+												: "Voucher"}
 										</div>
 										<div className="mb-1 text-muted-foreground text-xs">
 											Voucher ID: {report.voucherId}
@@ -998,7 +1025,7 @@ export function AdminUserDetailPage({ userId }: { userId: Id<"users"> }) {
 											Uploaded by{" "}
 											{report.uploader ? (
 												<Link
-													to="/admin/users/$userId"
+													to={`${basePath}/users/$userId`}
 													params={{ userId: report.uploader._id }}
 													className="u-name"
 												>
@@ -1078,7 +1105,9 @@ export function AdminUserDetailPage({ userId }: { userId: Id<"users"> }) {
 									)}
 									<div className="mb-3">
 										<div className="mb-2 font-medium">
-											€{report.voucher?.type} Voucher
+											{report.voucher
+												? `${formatVoucherValue(report.voucher.type)} Voucher`
+												: "Voucher"}
 										</div>
 										<div className="mb-1 text-muted-foreground text-xs">
 											Voucher ID: {report.voucherId}
@@ -1098,7 +1127,7 @@ export function AdminUserDetailPage({ userId }: { userId: Id<"users"> }) {
 											Reported by{" "}
 											{report.reporter ? (
 												<Link
-													to="/admin/users/$userId"
+													to={`${basePath}/users/$userId`}
 													params={{ userId: report.reporter._id }}
 													className="u-name"
 												>
