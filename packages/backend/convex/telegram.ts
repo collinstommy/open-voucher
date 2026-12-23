@@ -2,7 +2,6 @@ import { v } from "convex/values";
 import dayjs from "dayjs";
 import advancedFormat from "dayjs/plugin/advancedFormat";
 import { assertValidSession } from "../src/lib/adminAuth";
-import { UPLOAD_REWARDS } from "../src/lib/constants";
 import { classifyInboundMessage } from "../src/lib/messageIntent";
 import {
 	realBotAdapter,
@@ -273,10 +272,8 @@ async function sendAppWebAppButton(chatId: string) {
 }
 
 async function handleCommand(
-	ctx: ActionCtx,
 	chatId: string,
 	lowerText: string,
-	text: string,
 	user: User,
 ) {
 	if (lowerText === "start") {
@@ -452,7 +449,7 @@ export const handleTelegramMessage = internalAction({
 
 		const lowerText = text.toLowerCase().trim().replace(/^\//, "");
 
-		if (await handleCommand(ctx, chatId, lowerText, text, user)) return;
+		if (await handleCommand(chatId, lowerText, user)) return;
 
 		if (await handleVoucherRequest(ctx, chatId, lowerText, user)) return;
 
@@ -782,55 +779,6 @@ export const handleTelegramCallback = internalAction({
 		await dispatch(c, callbackQuery.data, realBotAdapter());
 	},
 });
-
-async function editTelegramMessageText(
-	chatId: string,
-	messageId: number,
-	text: string,
-) {
-	const token = process.env.TELEGRAM_BOT_TOKEN;
-	if (!token) {
-		return;
-	}
-
-	const url = telegramApiUrl(token, "editMessageText");
-	try {
-		await fetch(url, {
-			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({
-				chat_id: chatId,
-				message_id: messageId,
-				text,
-				parse_mode: "HTML",
-				reply_markup: { inline_keyboard: [] },
-			}),
-		});
-	} catch (error) {
-		console.error("Network error editing message text:", error);
-	}
-}
-
-async function answerTelegramCallback(callbackQueryId: string, text?: string) {
-	const token = process.env.TELEGRAM_BOT_TOKEN;
-	if (!token) {
-		return;
-	}
-
-	const url = telegramApiUrl(token, "answerCallbackQuery");
-	try {
-		await fetch(url, {
-			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({
-				callback_query_id: callbackQueryId,
-				text: text,
-			}),
-		});
-	} catch (error) {
-		console.error("Network error answering callback:", error);
-	}
-}
 
 async function getTelegramFileUrl(fileId: string): Promise<string> {
 	const token = process.env.TELEGRAM_BOT_TOKEN;

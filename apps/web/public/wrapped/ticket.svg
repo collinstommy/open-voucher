@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="art" aria-hidden="true" viewBox="0 0 360 280" stroke="#191520" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+<defs><path id="ticket" d="M-112-70H112Q125-70 125-57V-18a18 18 0 0 0 0 36V57Q125 70 112 70H-112Q-125 70-125 57V18a18 18 0 0 0 0-36V-57Q-125-70-112-70Z"/>
+<path id="shine" d="M0-29Q3-3 23 0Q3 3 0 29Q-3 3-23 0Q-3-3 0-29Z"/></defs>
+<g fill="#fffde7"><use href="#shine" transform="translate(40 60)"/><use href="#shine" transform="translate(316 220) scale(.8)"/></g>
+<path fill="none" stroke="#ffb5da" stroke-width="9" d="M100 38q18-28 29-8t25-13M17 183l20-8M328 92l16-13"/>
+<g transform="translate(180 143)"><g class="ticket">
+<use href="#ticket" fill="#ff91c4" transform="translate(0 16) rotate(13)"/>
+<g transform="rotate(-13)"><use href="#ticket" y="8" fill="#191520"/><use href="#ticket" fill="#ffef70"/>
+<path d="M48-66V66" stroke-dasharray="6 9"/>
+<g fill="#191520" stroke="none"><ellipse cx="-56" cy="-12" rx="8" ry="17"/><ellipse cx="-18" cy="-12" rx="8" ry="17"/>
+<text transform="translate(94 0) rotate(90)" font-family="sans-serif" font-weight="900" font-size="29" text-anchor="middle">2026</text></g>
+<path d="M-76 9q35 55 79 0" fill="none" stroke-width="6"/><path d="M-82 14l11-10M-3 4l12 10" fill="none"/>
+</g></g></g>
+<use href="#shine" fill="#ffec50" transform="translate(282 49) scale(1.34)"/><use href="#shine" fill="#ffec50" transform="translate(77 238) scale(.67)"/>
+</svg>

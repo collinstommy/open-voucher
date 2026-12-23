@@ -2,7 +2,31 @@ import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 import { reportOutcome } from "../src/lib/reportOutcome";
 
+export const wrappedStats = v.object({
+	claimed: v.number(),
+	value: v.number(),
+	shared: v.number(),
+	sharedValue: v.number(),
+});
+
+export const wrappedStatus = v.union(
+	v.literal("queued"),
+	v.literal("sending"),
+	v.literal("sent"),
+	v.literal("skipped"),
+	v.literal("failed"),
+	v.literal("unknown"),
+);
+
 export default defineSchema({
+	wrapped2026: defineTable({
+		userId: v.id("users"),
+		chatId: v.string(),
+		stats: wrappedStats,
+		cutoff: v.number(),
+		status: wrappedStatus,
+	}).index("by_chat", ["chatId"]),
+
 	inviteCodes: defineTable({
 		code: v.string(),
 		label: v.optional(v.string()),
@@ -95,6 +119,7 @@ export default defineSchema({
 		.index("by_claimed_at", ["claimedAt"])
 		.index("by_uploader", ["uploaderId"])
 		.index("by_uploader_created", ["uploaderId", "createdAt"])
+		.index("by_uploader_claimed", ["uploaderId", "claimedAt"])
 		.index("by_claimer_claimed_at", ["claimerId", "claimedAt"])
 		.index("by_barcode", ["barcodeNumber"])
 		.index("by_image_storage", ["imageStorageId"]),

@@ -33,6 +33,7 @@ import type * as telegram from "../telegram.js";
 import type * as telegram_classifyUnknown from "../telegram/classifyUnknown.js";
 import type * as users from "../users.js";
 import type * as vouchers from "../vouchers.js";
+import type * as wrapped from "../wrapped.js";
 
 import type {
   ApiFromModules,
@@ -66,6 +67,7 @@ declare const fullApi: ApiFromModules<{
   "telegram/classifyUnknown": typeof telegram_classifyUnknown;
   users: typeof users;
   vouchers: typeof vouchers;
+  wrapped: typeof wrapped;
 }>;
 
 /**

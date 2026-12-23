@@ -4,7 +4,6 @@ import {
 	DASHBOARD_INTENTS,
 	emptyIntentCounts,
 	resolveMessageIntent,
-	type MessageIntent,
 } from "./messageIntent";
 
 export type InboundMessage = Doc<"messages">;

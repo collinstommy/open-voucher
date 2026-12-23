@@ -2,7 +2,6 @@ import dayjs from "dayjs";
 import advancedFormat from "dayjs/plugin/advancedFormat";
 import { internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
-import type { BotAdapter } from "../botAdapter";
 import { on, reportData } from "../router";
 
 dayjs.extend(advancedFormat);

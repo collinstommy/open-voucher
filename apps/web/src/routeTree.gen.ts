@@ -16,12 +16,14 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppIndexRouteImport } from './routes/app/index'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
+import { Route as AppWrappedRouteImport } from './routes/app/wrapped'
 import { Route as AppTransactionsRouteImport } from './routes/app/transactions'
 import { Route as AppMyUploadsRouteImport } from './routes/app/my-uploads'
 import { Route as AppMyClaimsRouteImport } from './routes/app/my-claims'
 import { Route as AppFeedbackRouteImport } from './routes/app/feedback'
 import { Route as AppFaqRouteImport } from './routes/app/faq'
 import { Route as AppAvailabilityRouteImport } from './routes/app/availability'
+import { Route as AdminWrappedRouteImport } from './routes/admin/wrapped'
 import { Route as AdminVouchersRouteImport } from './routes/admin/vouchers'
 import { Route as AdminSettingsRouteImport } from './routes/admin/settings'
 import { Route as AdminHealthCheckRouteImport } from './routes/admin/health-check'
@@ -69,6 +71,11 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AdminRoute,
 } as any)
+const AppWrappedRoute = AppWrappedRouteImport.update({
+  id: '/wrapped',
+  path: '/wrapped',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppTransactionsRoute = AppTransactionsRouteImport.update({
   id: '/transactions',
   path: '/transactions',
@@ -98,6 +105,11 @@ const AppAvailabilityRoute = AppAvailabilityRouteImport.update({
   id: '/availability',
   path: '/availability',
   getParentRoute: () => AppRoute,
+} as any)
+const AdminWrappedRoute = AdminWrappedRouteImport.update({
+  id: '/wrapped',
+  path: '/wrapped',
+  getParentRoute: () => AdminRoute,
 } as any)
 const AdminVouchersRoute = AdminVouchersRouteImport.update({
   id: '/vouchers',
@@ -170,12 +182,14 @@ export interface FileRoutesByFullPath {
   '/admin/health-check': typeof AdminHealthCheckRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/vouchers': typeof AdminVouchersRoute
+  '/admin/wrapped': typeof AdminWrappedRoute
   '/app/availability': typeof AppAvailabilityRoute
   '/app/faq': typeof AppFaqRoute
   '/app/feedback': typeof AppFeedbackRoute
   '/app/my-claims': typeof AppMyClaimsRoute
   '/app/my-uploads': typeof AppMyUploadsRoute
   '/app/transactions': typeof AppTransactionsRoute
+  '/app/wrapped': typeof AppWrappedRoute
   '/admin/': typeof AdminIndexRoute
   '/app/': typeof AppIndexRoute
   '/admin/users/$userId': typeof AdminUsersUserIdRoute
@@ -194,12 +208,14 @@ export interface FileRoutesByTo {
   '/admin/health-check': typeof AdminHealthCheckRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/vouchers': typeof AdminVouchersRoute
+  '/admin/wrapped': typeof AdminWrappedRoute
   '/app/availability': typeof AppAvailabilityRoute
   '/app/faq': typeof AppFaqRoute
   '/app/feedback': typeof AppFeedbackRoute
   '/app/my-claims': typeof AppMyClaimsRoute
   '/app/my-uploads': typeof AppMyUploadsRoute
   '/app/transactions': typeof AppTransactionsRoute
+  '/app/wrapped': typeof AppWrappedRoute
   '/admin': typeof AdminIndexRoute
   '/app': typeof AppIndexRoute
   '/admin/users/$userId': typeof AdminUsersUserIdRoute
@@ -221,12 +237,14 @@ export interface FileRoutesById {
   '/admin/health-check': typeof AdminHealthCheckRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/vouchers': typeof AdminVouchersRoute
+  '/admin/wrapped': typeof AdminWrappedRoute
   '/app/availability': typeof AppAvailabilityRoute
   '/app/faq': typeof AppFaqRoute
   '/app/feedback': typeof AppFeedbackRoute
   '/app/my-claims': typeof AppMyClaimsRoute
   '/app/my-uploads': typeof AppMyUploadsRoute
   '/app/transactions': typeof AppTransactionsRoute
+  '/app/wrapped': typeof AppWrappedRoute
   '/admin/': typeof AdminIndexRoute
   '/app/': typeof AppIndexRoute
   '/admin/users/$userId': typeof AdminUsersUserIdRoute
@@ -249,12 +267,14 @@ export interface FileRouteTypes {
     | '/admin/health-check'
     | '/admin/settings'
     | '/admin/vouchers'
+    | '/admin/wrapped'
     | '/app/availability'
     | '/app/faq'
     | '/app/feedback'
     | '/app/my-claims'
     | '/app/my-uploads'
     | '/app/transactions'
+    | '/app/wrapped'
     | '/admin/'
     | '/app/'
     | '/admin/users/$userId'
@@ -273,12 +293,14 @@ export interface FileRouteTypes {
     | '/admin/health-check'
     | '/admin/settings'
     | '/admin/vouchers'
+    | '/admin/wrapped'
     | '/app/availability'
     | '/app/faq'
     | '/app/feedback'
     | '/app/my-claims'
     | '/app/my-uploads'
     | '/app/transactions'
+    | '/app/wrapped'
     | '/admin'
     | '/app'
     | '/admin/users/$userId'
@@ -299,12 +321,14 @@ export interface FileRouteTypes {
     | '/admin/health-check'
     | '/admin/settings'
     | '/admin/vouchers'
+    | '/admin/wrapped'
     | '/app/availability'
     | '/app/faq'
     | '/app/feedback'
     | '/app/my-claims'
     | '/app/my-uploads'
     | '/app/transactions'
+    | '/app/wrapped'
     | '/admin/'
     | '/app/'
     | '/admin/users/$userId'
@@ -370,6 +394,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/app/wrapped': {
+      id: '/app/wrapped'
+      path: '/wrapped'
+      fullPath: '/app/wrapped'
+      preLoaderRoute: typeof AppWrappedRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/transactions': {
       id: '/app/transactions'
       path: '/transactions'
@@ -411,6 +442,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/app/availability'
       preLoaderRoute: typeof AppAvailabilityRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/admin/wrapped': {
+      id: '/admin/wrapped'
+      path: '/wrapped'
+      fullPath: '/admin/wrapped'
+      preLoaderRoute: typeof AdminWrappedRouteImport
+      parentRoute: typeof AdminRoute
     }
     '/admin/vouchers': {
       id: '/admin/vouchers'
@@ -502,6 +540,7 @@ interface AdminRouteChildren {
   AdminHealthCheckRoute: typeof AdminHealthCheckRoute
   AdminSettingsRoute: typeof AdminSettingsRoute
   AdminVouchersRoute: typeof AdminVouchersRoute
+  AdminWrappedRoute: typeof AdminWrappedRoute
   AdminIndexRoute: typeof AdminIndexRoute
   AdminUsersUserIdRoute: typeof AdminUsersUserIdRoute
   AdminUsersIndexRoute: typeof AdminUsersIndexRoute
@@ -517,6 +556,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminHealthCheckRoute: AdminHealthCheckRoute,
   AdminSettingsRoute: AdminSettingsRoute,
   AdminVouchersRoute: AdminVouchersRoute,
+  AdminWrappedRoute: AdminWrappedRoute,
   AdminIndexRoute: AdminIndexRoute,
   AdminUsersUserIdRoute: AdminUsersUserIdRoute,
   AdminUsersIndexRoute: AdminUsersIndexRoute,
@@ -531,6 +571,7 @@ interface AppRouteChildren {
   AppMyClaimsRoute: typeof AppMyClaimsRoute
   AppMyUploadsRoute: typeof AppMyUploadsRoute
   AppTransactionsRoute: typeof AppTransactionsRoute
+  AppWrappedRoute: typeof AppWrappedRoute
   AppIndexRoute: typeof AppIndexRoute
 }
 
@@ -541,6 +582,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppMyClaimsRoute: AppMyClaimsRoute,
   AppMyUploadsRoute: AppMyUploadsRoute,
   AppTransactionsRoute: AppTransactionsRoute,
+  AppWrappedRoute: AppWrappedRoute,
   AppIndexRoute: AppIndexRoute,
 }
 
