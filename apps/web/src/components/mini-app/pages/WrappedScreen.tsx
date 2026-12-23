@@ -1,6 +1,7 @@
 import { api } from "@open-voucher/backend/convex/_generated/api";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "convex/react";
+import { ArrowUpRight, Coffee } from "lucide-react";
 import { useUserAuth } from "@/hooks/useUserAuth";
 import { openDonateLink } from "@/lib/openDonateLink";
 
@@ -22,7 +23,7 @@ export function WrappedScreen() {
 		);
 	return (
 		<main className="@container m-auto w-full max-w-[440px] bg-[#faf6ed] font-bold font-sans text-zinc-900 leading-tight">
-			<div className="grid min-h-dvh grid-cols-2 grid-rows-[auto_auto_1.4fr_1fr_0.8fr_auto] gap-3 px-[6cqw] pt-[max(5cqw,env(safe-area-inset-top))] pb-[max(6cqw,env(safe-area-inset-bottom))] [@media(max-height:700px)]:gap-2 [@media(max-height:700px)]:text-sm [@media(max-height:700px)]:[&>section]:p-3">
+			<div className="grid min-h-dvh grid-cols-2 grid-rows-[auto_auto_1.4fr_1fr_auto] gap-3 px-[6cqw] pt-[max(5cqw,env(safe-area-inset-top))] pb-[max(6cqw,env(safe-area-inset-bottom))] [@media(max-height:700px)]:gap-2 [@media(max-height:700px)]:text-sm [@media(max-height:700px)]:[&>section]:p-3">
 				<header className="col-span-2 flex items-center justify-between">
 					<span>🎟 Open Vouchers</span>
 					<small className="font-mono text-xs tracking-wider">
@@ -57,29 +58,31 @@ export function WrappedScreen() {
 						{stats.shared}
 					</b>
 				</section>
-				<section className="col-span-2 flex items-center justify-between gap-2 rounded-3xl bg-neutral-900 p-[5cqw] text-white">
-					<span>
-						Value you gave
-						<br />
-						other shoppers
-					</span>
-					<b className="font-extrabold text-[#ffb5d7] text-[9cqw] tracking-tighter">
-						€{stats.sharedValue}
-					</b>
-				</section>
-				<footer className="col-span-2 grid gap-3 text-center">
-					<p className="text-balance px-1 font-normal text-sm text-zinc-700 leading-snug">
+				<section className="col-span-2 grid gap-4 rounded-3xl bg-neutral-900 p-[5cqw] text-white [@media(max-height:700px)]:gap-2">
+					<div className="flex items-center justify-between gap-2 border-white/20 border-b border-dashed pb-4 [@media(max-height:700px)]:pb-2">
+						<span>
+							Value you gave
+							<br />
+							other shoppers
+						</span>
+						<b className="font-extrabold text-[#ffb5d7] text-[9cqw] tracking-tighter">
+							€{stats.sharedValue}
+						</b>
+					</div>
+					<p className="text-pretty font-medium text-sm text-zinc-200 leading-snug">
 						Donations help cover hosting, photo storage and automatic voucher
 						scanning.
 					</p>
 					<button
-						className="cursor-pointer rounded-full bg-neutral-900 p-4 text-white"
+						className="flex cursor-pointer items-center justify-between rounded-full bg-[#e2f675] px-5 py-3 text-neutral-900 transition-colors hover:bg-[#effaa9] focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-4"
 						type="button"
 						onClick={openDonateLink}
 					>
-						Buy me a coffee <span className="float-right">↗</span>
+						<Coffee aria-hidden="true" size={20} />
+						Buy me a coffee
+						<ArrowUpRight aria-hidden="true" size={20} />
 					</button>
-				</footer>
+				</section>
 			</div>
 		</main>
 	);
