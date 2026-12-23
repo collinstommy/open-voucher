@@ -19,6 +19,7 @@ import type * as adminUsers from "../adminUsers.js";
 import type * as adminVouchers from "../adminVouchers.js";
 import type * as analytics from "../analytics.js";
 import type * as auth from "../auth.js";
+import type * as broadcasts from "../broadcasts.js";
 import type * as crons from "../crons.js";
 import type * as devSeed from "../devSeed.js";
 import type * as devTest from "../devTest.js";
@@ -33,6 +34,7 @@ import type * as telegram from "../telegram.js";
 import type * as telegram_classifyUnknown from "../telegram/classifyUnknown.js";
 import type * as users from "../users.js";
 import type * as vouchers from "../vouchers.js";
+import type * as wrapped from "../wrapped.js";
 
 import type {
   ApiFromModules,
@@ -52,6 +54,7 @@ declare const fullApi: ApiFromModules<{
   adminVouchers: typeof adminVouchers;
   analytics: typeof analytics;
   auth: typeof auth;
+  broadcasts: typeof broadcasts;
   crons: typeof crons;
   devSeed: typeof devSeed;
   devTest: typeof devTest;
@@ -66,6 +69,7 @@ declare const fullApi: ApiFromModules<{
   "telegram/classifyUnknown": typeof telegram_classifyUnknown;
   users: typeof users;
   vouchers: typeof vouchers;
+  wrapped: typeof wrapped;
 }>;
 
 /**

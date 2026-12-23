@@ -110,6 +110,7 @@ export const sendMessageToUser = adminMutation({
 		if (!user) {
 			throw new Error("User not found");
 		}
+		if (!user.telegramChatId) throw new Error("No Telegram account linked.");
 
 		await ctx.db.insert("messages", {
 			telegramMessageId: 0,

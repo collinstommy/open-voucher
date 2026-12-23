@@ -21,6 +21,7 @@ const NAV_SECTIONS = [
 		section: "Operations",
 		items: [
 			{ to: "/admin/vouchers", label: "Vouchers" },
+			{ to: "/admin/broadcasts", label: "Broadcasts" },
 			{ to: "/admin/failed-uploads", label: "Failed Uploads" },
 		],
 	},

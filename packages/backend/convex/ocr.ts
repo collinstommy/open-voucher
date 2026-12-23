@@ -840,7 +840,7 @@ export const processVoucherImage = internalAction({
 			});
 
 			const user = await ctx.runQuery(internal.users.getUserById, { userId });
-			if (user) {
+			if (user?.telegramChatId) {
 				await ctx.scheduler.runAfter(0, internal.telegram.sendMessageAction, {
 					chatId: user.telegramChatId,
 					text: "❌ <b>Voucher Processing Failed</b>\n\nWe encountered an error while processing your voucher. Please try again.",
@@ -1105,10 +1105,12 @@ export const storeVoucherFromOcr = internalMutation({
 			uploadCount: (user.uploadCount || 0) + 1,
 		});
 
-		await ctx.scheduler.runAfter(0, internal.telegram.sendMessageAction, {
-			chatId: user.telegramChatId,
-			text: `✅ <b>Voucher Accepted!</b>\n\nThanks for sharing a €${type} voucher.\nCoins earned: +${reward}\nNew balance: ${newBalance}`,
-		});
+		if (user.telegramChatId) {
+			await ctx.scheduler.runAfter(0, internal.telegram.sendMessageAction, {
+				chatId: user.telegramChatId,
+				text: `✅ <b>Voucher Accepted!</b>\n\nThanks for sharing a €${type} voucher.\nCoins earned: +${reward}\nNew balance: ${newBalance}`,
+			});
+		}
 
 		console.log(
 			`Voucher created: ${voucherId} (type=${type}, barcode=${barcodeNumber})`,
@@ -1119,11 +1121,12 @@ export const storeVoucherFromOcr = internalMutation({
 });
 
 async function sendErrorMessage(
-	ctx: any,
-	chatId: string | number,
+	ctx: MutationCtx,
+	chatId: string | null | undefined,
 	reason: VoucherOcrFailureReason,
 	expiryDate?: number,
 ) {
+	if (!chatId) return;
 	let message = "❌ <b>Voucher Processing Failed</b>\n\n";
 
 	switch (reason) {
