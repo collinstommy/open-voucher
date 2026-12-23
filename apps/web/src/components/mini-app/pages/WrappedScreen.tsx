@@ -70,8 +70,7 @@ export function WrappedScreen() {
 				</section>
 				<footer className="col-span-2 mt-2 grid gap-3 rounded-3xl bg-[#ffedaa] p-[5cqw] [@media(max-height:700px)]:mt-0 [@media(max-height:700px)]:gap-2 [@media(max-height:700px)]:p-3">
 					<p className="text-pretty font-medium text-sm leading-snug">
-						Donations help cover hosting, photo storage and automatic voucher
-						scanning.
+						Donations help cover hosting, photo storage and AI scanning.
 					</p>
 					<button
 						className="flex cursor-pointer items-center justify-between rounded-full bg-neutral-900 px-5 py-3 text-white transition-colors hover:bg-neutral-700 focus-visible:outline-2 focus-visible:outline-neutral-900 focus-visible:outline-offset-4"
